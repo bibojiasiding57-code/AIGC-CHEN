@@ -95,6 +95,16 @@ export const projects = [
     tone: "amber",
   },
   {
+    id: "emotion-film",
+    title: "情绪纪影",
+    category: "AI FILM / EMOTION",
+    year: "2026",
+    type: "video",
+    src: resolveVideoSrc("/videos/emotion-film.mp4"),
+    poster: "/media/works/posters/emotion-film.webp",
+    tone: "cream",
+  },
+  {
     id: "atmosphere-film",
     title: "氛围短片",
     category: "AI FILM / ATMOSPHERE",
