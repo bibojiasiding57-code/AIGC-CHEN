@@ -12,6 +12,7 @@ const expectedCharacters = [
 
 const expectedTitles = [
   "啊维塔广告",
+  "棠溪宝剑",
   "情绪纪影",
   "氛围短片",
   "做着玩的",
@@ -28,16 +29,29 @@ const expectedTitles = [
 ];
 
 describe("Works project data", () => {
-  it("keeps all 14 projects in the confirmed reading order", () => {
+  it("keeps all 15 projects in the confirmed reading order", () => {
     expect(projects.map(({ title }) => title)).toEqual(expectedTitles);
-    expect(projects).toHaveLength(14);
-    expect(new Set(projects.map(({ id }) => id)).size).toBe(14);
+    expect(projects).toHaveLength(15);
+    expect(new Set(projects.map(({ id }) => id)).size).toBe(15);
     expect(projects.some(({ id }) => id === "car-ad" || id === "realistic-short-drama")).toBe(false);
     expect(projects.every(({ type }) => type === "video")).toBe(true);
   });
 
-  it("binds the emotion film metadata at the second grid position", () => {
+  it("binds the Tangxi sword metadata at the second grid position", () => {
     expect(projects[1]).toMatchObject({
+      id: "tangxi-sword",
+      title: "棠溪宝剑",
+      category: "AI FILM / COMMERCIAL",
+      year: "2026",
+      type: "video",
+      posterAlt: "棠溪宝剑商业AI影片",
+      src: "/videos/tangxi-sword.mp4",
+      poster: "/media/works/posters/tangxi-sword.webp",
+    });
+  });
+
+  it("keeps the emotion film metadata immediately after Tangxi sword", () => {
+    expect(projects[2]).toMatchObject({
       id: "emotion-film",
       title: "情绪纪影",
       category: "AI FILM / EMOTION",
@@ -48,7 +62,7 @@ describe("Works project data", () => {
   });
 
   it("keeps the vlog-like sources unambiguous", () => {
-    expect(projects.slice(11).map(({ src }) => src)).toEqual([
+    expect(projects.slice(12).map(({ src }) => src)).toEqual([
       "/videos/vlog-mv.mp4",
       "/videos/vlog.mp4",
       "/videos/mv-vlog.mp4",
@@ -56,11 +70,11 @@ describe("Works project data", () => {
   });
 
   it("binds one stable WebP poster to every project", () => {
-    expect(projects).toHaveLength(14);
+    expect(projects).toHaveLength(15);
     expect(
       projects.every(({ id, poster }) => poster === `/media/works/posters/${id}.webp`),
     ).toBe(true);
-    expect(new Set(projects.map(({ poster }) => poster)).size).toBe(14);
+    expect(new Set(projects.map(({ poster }) => poster)).size).toBe(15);
   });
 
   it("uses only Vercel-local optimized MP4 paths", () => {

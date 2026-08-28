@@ -62,7 +62,7 @@ describe("AIGC-CHEN portfolio", () => {
     expect(sparkRoot.querySelector("main.site-shell")).toBeInTheDocument();
     expect(characterSection).toContainElement(screen.getByTestId("target-cursor"));
     expect(characterSection.querySelectorAll(".cursor-target")).toHaveLength(6);
-    expect(projectGrid.querySelectorAll(":scope > .media-card")).toHaveLength(14);
+    expect(projectGrid.querySelectorAll(":scope > .media-card")).toHaveLength(15);
     expect(container.querySelector(".border-glow-card")).not.toBeInTheDocument();
     expect(container.querySelector(".bento-grid")).not.toBeInTheDocument();
   });
@@ -118,9 +118,9 @@ describe("AIGC-CHEN portfolio", () => {
     );
   });
 
-  it("renders the final 14 works in the confirmed DOM order", () => {
+  it("renders the final 15 works in the confirmed DOM order", () => {
     const expectedTitles = [
-      "啊维塔广告", "情绪纪影", "氛围短片", "做着玩的", "fs21", "pv", "测试成功",
+      "啊维塔广告", "棠溪宝剑", "情绪纪影", "氛围短片", "做着玩的", "fs21", "pv", "测试成功",
       "好想回到那个时候", "日系风格测试", "风格测试",
       "暗夜风格", "vlog.mv", "vlog", "mv.vlog",
     ];
@@ -129,8 +129,34 @@ describe("AIGC-CHEN portfolio", () => {
       (heading) => heading.textContent,
     );
 
-    expect(screen.getByText("14 PROJECTS / 2026")).toBeVisible();
+    expect(screen.getByText("15 PROJECTS / 2026")).toBeVisible();
     expect(titles).toEqual(expectedTitles);
+  });
+
+  it("keeps the Tangxi sword card source-free and opens it in the existing dialog", () => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function showModal() {
+      this.open = true;
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const { container } = render(<App />);
+    const card = container.querySelectorAll(".project-grid > .media-card")[1];
+    const visual = card.querySelector(".media-card__visual");
+    const video = card.querySelector("video");
+
+    expect(card.querySelector("h3")).toHaveTextContent("棠溪宝剑");
+    expect(visual).toHaveAttribute("data-video-src", "/videos/tangxi-sword.mp4");
+    expect(video).not.toHaveAttribute("src");
+    expect(video).toHaveAttribute("preload", "none");
+    expect(video).toHaveAttribute("poster", "/media/works/posters/tangxi-sword.webp");
+    expect(card.querySelector(".media-card__play")).toHaveAccessibleName("大尺寸播放 棠溪宝剑");
+
+    fireEvent.click(card.querySelector(".media-card__play"));
+    const dialog = screen.getByRole("dialog", { name: "棠溪宝剑 大尺寸播放器" });
+    const dialogVideo = screen.getByLabelText("棠溪宝剑 大尺寸视频");
+    expect(dialog).toBeVisible();
+    expect(dialogVideo).toHaveAttribute("src", "/videos/tangxi-sword.mp4");
+    expect(dialogVideo).toHaveAttribute("controls");
   });
 
   it("opens the large player when a work visual is double clicked", () => {

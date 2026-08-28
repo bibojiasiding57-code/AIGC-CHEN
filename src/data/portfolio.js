@@ -95,6 +95,17 @@ export const projects = [
     tone: "amber",
   },
   {
+    id: "tangxi-sword",
+    title: "棠溪宝剑",
+    category: "AI FILM / COMMERCIAL",
+    year: "2026",
+    type: "video",
+    posterAlt: "棠溪宝剑商业AI影片",
+    src: resolveVideoSrc("/videos/tangxi-sword.mp4"),
+    poster: "/media/works/posters/tangxi-sword.webp",
+    tone: "cream",
+  },
+  {
     id: "emotion-film",
     title: "情绪纪影",
     category: "AI FILM / EMOTION",
