@@ -95,6 +95,17 @@ export const projects = [
     tone: "amber",
   },
   {
+    id: "chuge",
+    title: "出格",
+    category: "AI FILM / COMMERCIAL",
+    year: "2026",
+    type: "video",
+    posterAlt: "出格商业AI影片",
+    src: resolveVideoSrc("/videos/chuge.mp4"),
+    poster: "/media/works/posters/chuge.webp",
+    tone: "cream",
+  },
+  {
     id: "tangxi-sword",
     title: "棠溪宝剑",
     category: "AI FILM / COMMERCIAL",
