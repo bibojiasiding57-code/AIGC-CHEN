@@ -96,14 +96,14 @@ describe("AIGC-CHEN portfolio", () => {
     expect(gallery.querySelectorAll("img")).toHaveLength(6);
   });
 
-  it("groups all works and independently toggles nine ID-bound director statements without changing media sources", () => {
+  it("groups all works and independently toggles ten ID-bound director statements without changing media sources", () => {
     const { container } = render(<App />);
     const groups = [...container.querySelectorAll(".work-group")];
     expect(groups.map((group) => group.querySelector("h3").textContent)).toEqual([
       "品牌商业短片", "剧情与情感叙事", "风格化与实验",
     ]);
-    expect(groups.map((group) => group.querySelectorAll(".media-card").length)).toEqual([6, 3, 7]);
-    expect(container.querySelectorAll(".director-note")).toHaveLength(9);
+    expect(groups.map((group) => group.querySelectorAll(".media-card").length)).toEqual([7, 3, 6]);
+    expect(container.querySelectorAll(".director-note")).toHaveLength(10);
     expect(groups[2].querySelectorAll(".director-note")).toHaveLength(0);
     const avatr = container.querySelector('[data-project-id="avatr-ad"]');
     const button = avatr.querySelector(".director-note__toggle");
@@ -226,8 +226,8 @@ describe("AIGC-CHEN portfolio", () => {
 
   it("renders the final 16 works in the confirmed DOM order", () => {
     const expectedTitles = [
-      "阿维塔·品牌TVC", "出格", "棠溪宝剑", "吉利FS21", "概念宣传片PV", "花西子广告",
-      "情绪纪影", "游园惊梦", "氛围短片", "MG07", "saber拟人化", "情绪风格实验",
+      "阿维塔·品牌TVC", "出格", "棠溪宝剑", "吉利FS21", "概念宣传片PV", "花西子广告", "名爵MG07",
+      "情绪纪影", "游园惊梦", "氛围短片", "saber拟人化", "情绪风格实验",
       "氛围实验", "暗夜风格", "VLOG·MV01", "VLOG·MV02",
     ];
     const { container } = render(<App />);

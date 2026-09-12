@@ -84,7 +84,14 @@ export const workEditorial = {
       "我的角色": "独立编导＋AIGC全流程，独立负责氛围设定、镜头设计与声画剪辑。",
     },
   },
-  "play-study": { originalTitle: "做着玩的", title: "MG07" },
+  "play-study": {
+    originalTitle: "做着玩的", title: "名爵MG07",
+    statement: {
+      "核心策略与创意切入": "打破传统汽车 TVC 偏向“硬核机械参数”的同质化范式，以“低饱和粉色轿跑与都市情绪”为视觉锚点，精准锁定年轻女性及新锐群体，打造兼具高级质感与情绪共鸣的品牌商业短片。",
+      "镜头语言与叙事动线": "• 极简光影棚拍：前段通过棚拍低饱和车漆、尾灯与轮毂特写，建立高品质商业车展视觉质感；\n• 海岸公路追拍：中段切入海边公路动态行驶镜头，展现车辆的操控灵动感与自由张力；\n• 日落都市情绪：后段结合金黄日落、城市天际线与女性驾驶者视角，将“汽车”升华为“优雅生活方式”的载体。",
+      "AIGC 闭环落地": "全流程运用 AI 光影控制与材质渲染技术，精准重现高难度车漆反光、灯组折射与电影级色彩调校，以极低成本闭环交付符合商业级 TVC 标准的视听成片。",
+    },
+  },
   "test-success": { originalTitle: "测试成功", title: "saber拟人化" },
   "japanese-style-test": { originalTitle: "日系风格测试", title: "情绪风格实验" },
   "style-test": { originalTitle: "风格测试", title: "氛围实验" },
@@ -100,7 +107,7 @@ export const selectedProjects = projects.map((project) => ({
 const projectsById = new Map(selectedProjects.map((project) => [project.id, project]));
 
 export const workGroups = [
-  { id: "brand", title: "品牌商业短片", ids: ["avatr-ad", "chuge", "tangxi-sword", "fs21", "pv", "vlog"] },
+  { id: "brand", title: "品牌商业短片", ids: ["avatr-ad", "chuge", "tangxi-sword", "fs21", "pv", "vlog", "play-study"] },
   { id: "story", title: "剧情与情感叙事", ids: ["emotion-film", "back-to-that-time", "atmosphere-film"] },
-  { id: "experimental", title: "风格化与实验", ids: ["play-study", "test-success", "japanese-style-test", "style-test", "dark-night-style", "vlog-mv", "mv-vlog"] },
+  { id: "experimental", title: "风格化与实验", ids: ["test-success", "japanese-style-test", "style-test", "dark-night-style", "vlog-mv", "mv-vlog"] },
 ].map((group) => ({ ...group, projects: group.ids.map((id) => projectsById.get(id)) }));
