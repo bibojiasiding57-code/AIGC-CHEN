@@ -1,16 +1,18 @@
 import { ArrowUpRight, Play } from "@phosphor-icons/react";
+import DirectorNote from "./DirectorNote";
 
-export default function MediaCard({ project, featured = false, onOpen }) {
+export default function MediaCard({ project, featured = false, onOpen, statement }) {
   const openProject = () => onOpen?.(project);
 
   return (
     <article
       className={`media-card media-card--${project.tone}${featured ? " media-card--featured" : ""}`}
       data-reveal
+      data-project-id={project.id}
     >
       <div className="media-card__topline">
-        <span>{project.category}</span>
         <span>{project.year}</span>
+        <span className="media-card__category">{project.category}</span>
       </div>
 
       <div
@@ -50,6 +52,7 @@ export default function MediaCard({ project, featured = false, onOpen }) {
           <ArrowUpRight />
         </span>
       </div>
+      {statement ? <DirectorNote projectId={project.id} statement={statement} /> : null}
     </article>
   );
 }

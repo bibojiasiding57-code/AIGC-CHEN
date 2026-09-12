@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useRef } from "react";
 import {
@@ -33,7 +33,10 @@ describe("VideoBandwidthProvider", () => {
     vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   it("pauses idle videos without clearing their sources while the modal owns bandwidth", () => {
     render(

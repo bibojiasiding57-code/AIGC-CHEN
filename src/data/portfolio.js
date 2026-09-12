@@ -1,10 +1,11 @@
 export const resolveVideoSrc = (path) => path;
 
 export const navItems = [
-  { label: "角色介绍", href: "#about" },
-  { label: "作品案例", href: "#works" },
-  { label: "互动体验", href: "#experience" },
-  { label: "联系方式", href: "#contact" },
+  { label: "编导能力", href: "#workflow" },
+  { label: "精选作品", href: "#works" },
+  { label: "创作演示", href: "#director-demo" },
+  { label: "关于我", href: "#about" },
+  { label: "联系", href: "#contact" },
 ];
 
 export const capabilities = [

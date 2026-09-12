@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WorksVideoDialog from "./WorksVideoDialog";
 import ExperienceVideo from "./ExperienceVideo";
@@ -29,7 +29,10 @@ describe("WorksVideoDialog", () => {
     });
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   function renderDialog(onClose = vi.fn()) {
     return render(

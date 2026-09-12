@@ -1,28 +1,26 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
-  CaretLeft,
-  CaretRight,
   Check,
   Copy,
-  DotsNine,
   EnvelopeSimple,
-  MagnifyingGlass,
+  Play,
   Sparkle,
 } from "@phosphor-icons/react";
 import MediaCard from "./components/MediaCard";
+import DirectorWorkflow from "./components/DirectorWorkflow";
+import DirectorDemo from "./components/DirectorDemo";
+import AboutDirector from "./components/AboutDirector";
+import CharacterGallery from "./components/CharacterGallery";
 import ClickSpark from "./components/ClickSpark";
 import ExperienceVideo from "./components/ExperienceVideo";
 import RevealMedia from "./components/RevealMedia";
 import SectionHeading from "./components/SectionHeading";
 import SplitText from "./components/SplitText";
-import TargetCursor from "./components/TargetCursor";
 import WorksVideoDialog from "./components/WorksVideoDialog";
-import {
-  VideoBandwidthProvider,
-  useVideoBandwidthRegistration,
-} from "./video/VideoBandwidthContext";
-import { characters, contact, navItems, projects, resolveVideoSrc } from "./data/portfolio";
+import { VideoBandwidthProvider } from "./video/VideoBandwidthContext";
+import { contact, navItems, resolveVideoSrc } from "./data/portfolio";
+import { selectedProjects, workEditorial, workGroups } from "./data/selectedWork";
 import useLaserFlowEnabled from "./hooks/useLaserFlowEnabled";
 import { getCopyFeedback, getSectionId } from "./utils/ui";
 
@@ -36,7 +34,6 @@ const moods = [
 
 function AppContent() {
   const [mood, setMood] = useState("immersive");
-  const [characterQuery, setCharacterQuery] = useState("");
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
@@ -44,20 +41,7 @@ function AppContent() {
   const experienceRef = useRef(null);
   const experienceRafRef = useRef(null);
   const pendingPointerRef = useRef(null);
-  const characterTrackRef = useRef(null);
-  const characterSectionRef = useRef(null);
-  const heroVideoRef = useRef(null);
-  useVideoBandwidthRegistration({
-    id: "hero",
-    group: "idle",
-    src: resolveVideoSrc("/videos/japanese-style-test.mp4"),
-    mediaRef: heroVideoRef,
-  });
-
-  const visibleCharacters = characters.filter((character) => {
-    const haystack = `${character.name} ${character.title} ${character.discipline}`.toLowerCase();
-    return haystack.includes(characterQuery.trim().toLowerCase());
-  });
+  const heroProject = selectedProjects.find(({ id }) => id === "avatr-ad");
 
   useEffect(() => {
     const nodes = document.querySelectorAll("[data-reveal]");
@@ -138,12 +122,6 @@ function AppContent() {
     };
   }, [clearExperienceReveal]);
 
-  const scrollCharacters = (direction) => {
-    const track = characterTrackRef.current;
-    if (!track) return;
-    track.scrollBy({ left: direction * track.clientWidth * 0.72, behavior: "smooth" });
-  };
-
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(contact.email);
@@ -163,22 +141,17 @@ function AppContent() {
       sparkCount={8}
       duration={460}
     >
-    <main className="site-shell">
+    <main className="site-shell" id="top">
+      <nav className="pill-nav" aria-label="主导航">
+        <div className="pill-nav__links">
+          {navItems.map((item) => (
+            <a key={item.href} href={item.href} onClick={(event) => handleNav(event, item.href)}>
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </nav>
       <section className="hero" aria-labelledby="hero-title">
-        <video
-          ref={heroVideoRef}
-          className="hero__video"
-          poster="/media/works/posters/japanese-style-test.webp"
-          autoPlay
-          muted
-          loop
-          playsInline
-          webkit-playsinline="true"
-          preload="auto"
-          aria-label="AIGC-CHEN 日系风格影像"
-        />
-        <div className="hero__shade" aria-hidden="true" />
-
         <div className="hero__brandbar">
           <a href="#top" className="hero__logo" aria-label="AIGC-CHEN 首页">
             AIGC-CHEN
@@ -186,20 +159,18 @@ function AppContent() {
           <span>PORTFOLIO / 2026</span>
         </div>
 
+        <div className="hero__layout">
         <div className="hero__content">
           <p className="hero__kicker">
             <Sparkle weight="fill" aria-hidden="true" />
-            AI VISUAL DESIGNER / AIGC / CREATIVE DIRECTION
-          </p>
-          <p className="hero__intro">
-            以数字媒体艺术为基础语言，将品牌视觉、AI 生成、影像合成与沉浸式体验融为一体。
+            <span>AIGC编导 · 全流程视频制作 / AIGC DIRECTOR &amp; END-TO-END VIDEO</span>
           </p>
           <SplitText
             id="hero-title"
-            aria-label="AIGC-CHEN · WELCOME"
+            aria-label="AIGC-CHEN"
             tag="h1"
             className="hero__title"
-            text="AIGC-CHEN·WELCOME"
+            text="AIGC-CHEN"
             splitType="chars"
             delay={38}
             duration={0.85}
@@ -210,23 +181,25 @@ function AppContent() {
             rootMargin="-100px"
             textAlign="left"
           />
+          <p className="hero__intro">
+            从选题、剧本、分镜到AI生成与成片，一个人完成一支片的完整创作
+          </p>
+          <p className="hero__english">
+            From concept &amp; script to AI production &amp; final cut — fully self-directed.
+          </p>
+        </div>
+        <button
+          className="hero__film"
+          type="button"
+          aria-label="播放阿维塔作品"
+          onClick={() => setSelectedProject(heroProject)}
+        >
+          <img src={heroProject.poster} alt="阿维塔作品封面" fetchPriority="high" />
+          <span className="hero__play" aria-hidden="true"><Play weight="fill" /></span>
+        </button>
         </div>
 
       </section>
-
-      <nav className="pill-nav" aria-label="主导航">
-        <div className="pill-nav__links">
-          {navItems.map((item) => (
-            <a key={item.href} href={item.href} onClick={(event) => handleNav(event, item.href)}>
-              {item.label}
-            </a>
-          ))}
-        </div>
-        <a className="pill-nav__cta" href="#works" onClick={(event) => handleNav(event, "#works")}>
-          <span>查看作品</span>
-          <ArrowUpRight aria-hidden="true" />
-        </a>
-      </nav>
 
       <div className="category-line" aria-hidden="true">
         <span>DESIGN PROJECT</span>
@@ -234,103 +207,14 @@ function AppContent() {
         <span>AI VISUAL WORKFLOW</span>
       </div>
 
-      <section
-        className="section section--about"
-        id="about"
-        aria-label="角色介绍"
-        ref={characterSectionRef}
-      >
-        <TargetCursor
-          scopeRef={characterSectionRef}
-          cursorColor="#A855F7"
-          cursorColorOnTarget="#9779b3"
-        />
-        <SectionHeading
-          eyebrow="01 / ROLE"
-          title="角色介绍"
-          description="在创意、技术和叙事之间工作，让每一次生成都拥有明确的视觉方向。"
-        />
+      <DirectorWorkflow />
 
-        <div className="character-showcase" data-reveal>
-          <div className="character-showcase__toolbar">
-            <div className="character-showcase__brand">
-              <Sparkle weight="fill" aria-hidden="true" />
-              <strong>AIGC-CHEN</strong>
-              <span>Creative Roles</span>
-            </div>
-
-            <label className="character-search">
-              <MagnifyingGlass aria-hidden="true" />
-              <span className="sr-only">搜索角色</span>
-              <input
-                type="search"
-                value={characterQuery}
-                onChange={(event) => setCharacterQuery(event.target.value)}
-                placeholder="Search creative roles..."
-              />
-            </label>
-
-            <button className="character-menu" type="button" aria-label="角色菜单">
-              <span>Menu</span>
-              <DotsNine weight="bold" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="character-showcase__window">
-            <div className="character-track" ref={characterTrackRef}>
-              {visibleCharacters.map((character) => (
-                <article className="character-card cursor-target" key={character.id}>
-                  <div className="character-card__image">
-                    <img
-                      src={character.image}
-                      alt={`${character.name} — ${character.title}`}
-                      loading="lazy"
-                      style={{
-                        objectPosition: character.position,
-                        "--character-zoom": character.zoom ?? 1,
-                        "--character-origin": character.origin ?? "50% 50%",
-                      }}
-                    />
-                  </div>
-                  <div className="character-card__body">
-                    <p>{character.discipline}</p>
-                    <h3>{character.name}</h3>
-                    <span>{character.title}</span>
-                  </div>
-                </article>
-              ))}
-
-              {visibleCharacters.length === 0 ? (
-                <p className="character-empty">没有找到对应角色，请尝试其他关键词。</p>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="character-showcase__footer">
-            <div className="character-showcase__tags">
-              <span>AI FILM</span>
-              <span>DIGITAL ART</span>
-              <span>BRAND VISUAL</span>
-            </div>
-            <div className="character-controls" aria-label="角色浏览控制">
-              <button type="button" onClick={() => scrollCharacters(-1)} aria-label="上一组角色">
-                <CaretLeft aria-hidden="true" />
-                <span>Prev</span>
-              </button>
-              <button type="button" onClick={() => scrollCharacters(1)} aria-label="下一组角色">
-                <span>Next</span>
-                <CaretRight aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <section className="section section--works" id="works" aria-labelledby="works-title">
         <SectionHeading
           eyebrow="02 / SELECTED WORK"
-          title="作品案例"
-          description="影像、海报与角色实验，共同组成不断生长的 AI 视觉档案。"
+          title="精选作品"
+          description="基于内容维度归档：以商业化落地与影像叙事为核心，兼顾 AIGC 前沿视觉实验。"
         />
 
         <div className="works-titleline">
@@ -338,17 +222,32 @@ function AppContent() {
           <span>16 PROJECTS / 2026</span>
         </div>
 
-        <div className="project-grid">
-          {projects.map((project) => (
-            <MediaCard key={project.id} project={project} onOpen={setSelectedProject} />
-          ))}
-        </div>
+        {workGroups.map((group, index) => (
+          <section className="work-group" key={group.id} aria-labelledby={`work-group-${group.id}`}>
+            <header className="work-group__heading">
+              <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+              <h3 id={`work-group-${group.id}`}>{group.title}</h3>
+            </header>
+            <div className="project-grid">
+              {group.projects.map((project) => (
+                <MediaCard
+                  key={project.id}
+                  project={project}
+                  statement={workEditorial[project.id].statement}
+                  onOpen={setSelectedProject}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
         <WorksVideoDialog project={selectedProject} onClose={() => setSelectedProject(null)} />
       </section>
 
+      <DirectorDemo />
+
       <section className="section section--experience" id="experience" aria-labelledby="experience-title">
         <SectionHeading
-          eyebrow="03 / PLAYGROUND"
+          eyebrow="04 / PLAYGROUND"
           title="互动体验"
           description="移动光标，切换情绪，感受同一个视觉世界在不同能量中的变化。"
           light
@@ -394,7 +293,7 @@ function AppContent() {
             />
           </div>
           <div className="experience-stage__copy">
-            <p>LIVE VISUAL FIELD / 03</p>
+            <p>LIVE VISUAL FIELD</p>
             <h3 id="experience-title">MOVE THE LIGHT.<br />CHANGE THE FEELING.</h3>
             <span>每一次移动，都是对画面氛围的一次重新导演。</span>
           </div>
@@ -414,13 +313,13 @@ function AppContent() {
         </div>
       </section>
 
+      <AboutDirector />
+
+      <CharacterGallery />
+
       <section className="section section--contact" id="contact" aria-labelledby="contact-title">
-        <div className="contact-kicker">
-          <span>04 / CONTACT</span>
-          <span>AVAILABLE FOR SELECTED PROJECTS</span>
-        </div>
-        <h2 id="contact-title">联系方式</h2>
-        <p>致力于将前沿 AIGC 技术、数字影像美学与品牌深度叙事完美融合。如果你正在寻找商业视觉与品牌营销的全新解法，欢迎随时畅聊。</p>
+        <SectionHeading eyebrow="07 / CONTACT" title="联系方式" titleId="contact-title" description="AVAILABLE FOR SELECTED PROJECTS" />
+        <p>如果你需要一个能从选题脚本一路做到成片交付的AIGC编导，欢迎随时联系，看到即回。</p>
 
         <div className="contact-actions">
           <a href={`mailto:${contact.email}`}>
@@ -436,7 +335,7 @@ function AppContent() {
 
         <footer className="site-footer">
           <strong>AIGC-CHEN</strong>
-          <span>AI DESIGNER / SHANGHAI · CHINA</span>
+          <span>AIGC编导 · 全流程视频制作 / CHINA</span>
           <span>© 2026 ALL VISUALS RESERVED</span>
         </footer>
       </section>

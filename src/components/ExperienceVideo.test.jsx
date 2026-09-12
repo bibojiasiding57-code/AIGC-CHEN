@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ExperienceVideo from "./ExperienceVideo";
 import {
@@ -24,7 +24,10 @@ describe("ExperienceVideo", () => {
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   it("loops in idle, pauses without source destruction for a modal, and resumes after close", () => {
     render(

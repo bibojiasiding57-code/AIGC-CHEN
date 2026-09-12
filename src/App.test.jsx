@@ -53,16 +53,107 @@ afterEach(() => {
 });
 
 describe("AIGC-CHEN portfolio", () => {
+  it("places stage four sections in order and connects the new text sections to navigation", () => {
+    const { container } = render(<App />);
+    expect([...container.querySelectorAll("main > section[id]")].map(s => s.id)).toEqual([
+      "workflow", "works", "director-demo", "experience", "about", "character-visual", "contact",
+    ]);
+    expect([...container.querySelectorAll("main > section > .section-heading > .section-heading__eyebrow")].map(p => p.textContent)).toEqual([
+      "01 / DIRECTOR'S WORKFLOW", "02 / SELECTED WORK", "03 / IF I WERE THE DIRECTOR", "04 / PLAYGROUND",
+      "05 / ABOUT", "06 / CHARACTER VISUAL", "07 / CONTACT",
+    ]);
+    const demo = container.querySelector("#director-demo");
+    expect([...demo.querySelectorAll(".director-demo-card h3")].map(h => h.textContent)).toEqual(["汽车", "美妆", "数码3C"]);
+    expect(demo.querySelectorAll("li")).toHaveLength(9);
+    expect(demo.querySelectorAll("em")).toHaveLength(9);
+    expect(demo.querySelectorAll("img, video")).toHaveLength(0);
+    const about = container.querySelector("#about");
+    expect(about.querySelectorAll(".about-copy > p")).toHaveLength(4);
+    expect(about.querySelector(".about-copy > p:first-child strong")).toBeInTheDocument();
+    expect(about.querySelectorAll("img, video")).toHaveLength(0);
+    for (const [label, target] of [["创作演示", demo], ["关于我", about]]) {
+      target.scrollIntoView = vi.fn();
+      fireEvent.click(screen.getByRole("link", { name: label }));
+      expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth" });
+    }
+  });
+
+  it("opens the selected original character image and removes the enlarged image after closing", () => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function () { this.open = true; });
+    HTMLDialogElement.prototype.close = vi.fn(function () {
+      this.open = false;
+      this.dispatchEvent(new Event("close"));
+    });
+    const { container } = render(<App />);
+    const gallery = container.querySelector("#character-visual");
+    expect(gallery).toBeInTheDocument();
+    expect(gallery.querySelectorAll(".character-gallery img")).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: "放大查看 Neo-Youth Icon" }));
+    expect(screen.getByRole("dialog", { name: "Neo-Youth Icon — 新世代青春图鉴" })).toBeVisible();
+    expect(gallery.querySelector("dialog img")).toHaveAttribute("src", "/media/character-sailor.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "关闭角色大图" }));
+    expect(gallery.querySelector("dialog img")).toBeNull();
+    expect(gallery.querySelectorAll("img")).toHaveLength(6);
+  });
+
+  it("groups all works and independently toggles nine ID-bound director statements without changing media sources", () => {
+    const { container } = render(<App />);
+    const groups = [...container.querySelectorAll(".work-group")];
+    expect(groups.map((group) => group.querySelector("h3").textContent)).toEqual([
+      "品牌商业短片", "剧情与情感叙事", "风格化与实验",
+    ]);
+    expect(groups.map((group) => group.querySelectorAll(".media-card").length)).toEqual([6, 3, 7]);
+    expect(container.querySelectorAll(".director-note")).toHaveLength(9);
+    expect(groups[2].querySelectorAll(".director-note")).toHaveLength(0);
+    const avatr = container.querySelector('[data-project-id="avatr-ad"]');
+    const button = avatr.querySelector(".director-note__toggle");
+    const panel = document.getElementById(button.getAttribute("aria-controls"));
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(panel).toHaveAttribute("inert");
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button).toHaveTextContent("收起");
+    expect(panel).not.toHaveAttribute("inert");
+    expect([...panel.querySelectorAll("dt")].map((node) => node.textContent)).toEqual([
+      "选题与目标", "创意与前3秒钩子", "叙事与镜头结构", "我的角色",
+    ]);
+    expect(panel).toHaveTextContent("为阿维塔打造去硬广化的品牌TVC");
+    expect(container.querySelectorAll('[aria-expanded="true"]')).toHaveLength(1);
+    expect(avatr.querySelector(".media-card__visual")).toHaveAttribute("data-video-src", "/videos/avatr-ad.mp4");
+    expect(avatr.querySelector("video")).toHaveAttribute("poster", "/media/works/posters/avatr-ad.webp");
+    expect(avatr.querySelector("video")).not.toHaveAttribute("src");
+    fireEvent.click(button);
+    expect(button).toHaveTextContent("阅读阐述");
+    expect(panel).toHaveAttribute("inert");
+  });
+
+  it("places the complete director workflow after the Hero and connects its navigation", () => {
+    const { container } = render(<App />);
+    const workflow = screen.getByRole("region", { name: "编导能力" });
+    expect([...workflow.querySelectorAll("ol h3")].map((node) => node.textContent)).toEqual([
+      "选题洞察", "创意构思", "剧本文案", "分镜设计", "AI生成", "剪辑包装", "成片交付",
+    ]);
+    expect(workflow.querySelectorAll("ol li")).toHaveLength(7);
+    expect(workflow.querySelectorAll("dl > div")).toHaveLength(4);
+    expect([...workflow.querySelectorAll("dd")].map((node) => node.textContent)).toEqual(["80+", "80+", "4+", "100%"]);
+    expect(container.querySelector(".hero").compareDocumentPosition(workflow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(workflow.compareDocumentPosition(container.querySelector("#works")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const scrollIntoView = vi.fn();
+    workflow.scrollIntoView = scrollIntoView;
+    fireEvent.click(screen.getByRole("link", { name: "编导能力" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth" });
+  });
+
   it("mounts the global and locally scoped visual effects", () => {
     const { container } = render(<App />);
     const sparkRoot = screen.getByTestId("click-spark-root");
-    const characterSection = container.querySelector(".section--about");
-    const projectGrid = container.querySelector(".project-grid");
+    const characterSection = container.querySelector(".section--characters");
+    const projectGrid = container.querySelector(".section--works");
 
     expect(sparkRoot.querySelector("main.site-shell")).toBeInTheDocument();
     expect(characterSection).toContainElement(screen.getByTestId("target-cursor"));
     expect(characterSection.querySelectorAll(".cursor-target")).toHaveLength(6);
-    expect(projectGrid.querySelectorAll(":scope > .media-card")).toHaveLength(16);
+    expect(projectGrid.querySelectorAll(".project-grid > .media-card")).toHaveLength(16);
     expect(container.querySelector(".border-glow-card")).not.toBeInTheDocument();
     expect(container.querySelector(".bento-grid")).not.toBeInTheDocument();
   });
@@ -82,7 +173,7 @@ describe("AIGC-CHEN portfolio", () => {
     expect(screen.queryByText(/\+86/)).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        "致力于将前沿 AIGC 技术、数字影像美学与品牌深度叙事完美融合。如果你正在寻找商业视觉与品牌营销的全新解法，欢迎随时畅聊。",
+        "如果你需要一个能从选题脚本一路做到成片交付的AIGC编导，欢迎随时联系，看到即回。",
       ),
     ).toBeVisible();
 
@@ -91,13 +182,28 @@ describe("AIGC-CHEN portfolio", () => {
     expect(await screen.findByText("邮箱已复制")).toBeVisible();
   });
 
-  it("binds the Japanese-style Hero video and removes the scroll pill", () => {
-    render(<App />);
-    const video = screen.getByLabelText("AIGC-CHEN 日系风格影像");
-
-    expect(video).toHaveAttribute("src", "/videos/japanese-style-test.mp4");
-    expect(video).toHaveAttribute("poster", "/media/works/posters/japanese-style-test.webp");
+  it("opens the existing Avatr dialog from a poster-only Hero", () => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function showModal() {
+      this.open = true;
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const { container } = render(<App />);
+    expect(container.querySelector(".hero video")).toBeNull();
+    expect(screen.getByAltText("阿维塔作品封面")).toHaveAttribute("src", "/media/works/posters/avatr-ad.webp");
+    fireEvent.click(screen.getByRole("button", { name: "播放阿维塔作品" }));
+    expect(screen.getByRole("dialog", { name: "阿维塔·品牌TVC 大尺寸播放器" })).toBeVisible();
+    expect(screen.getByLabelText("阿维塔·品牌TVC 大尺寸视频")).toHaveAttribute("src", "/videos/avatr-ad.mp4");
     expect(screen.queryByRole("link", { name: "SCROLL" })).not.toBeInTheDocument();
+  });
+
+  it("shows only the five director navigation destinations", () => {
+    render(<App />);
+    const links = [...screen.getByRole("navigation", { name: "主导航" }).querySelectorAll("a")];
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["编导能力", "#workflow"], ["精选作品", "#works"], ["创作演示", "#director-demo"],
+      ["关于我", "#about"], ["联系", "#contact"],
+    ]);
   });
 
   it("binds the test-success experience video and preserves the right magazine cards", () => {
@@ -120,9 +226,9 @@ describe("AIGC-CHEN portfolio", () => {
 
   it("renders the final 16 works in the confirmed DOM order", () => {
     const expectedTitles = [
-      "啊维塔广告", "出格", "棠溪宝剑", "情绪纪影", "氛围短片", "做着玩的", "fs21", "pv", "测试成功",
-      "好想回到那个时候", "日系风格测试", "风格测试",
-      "暗夜风格", "vlog.mv", "vlog", "mv.vlog",
+      "阿维塔·品牌TVC", "出格", "棠溪宝剑", "吉利FS21", "概念宣传片PV", "花西子广告",
+      "情绪纪影", "游园惊梦", "氛围短片", "MG07", "saber拟人化", "情绪风格实验",
+      "氛围实验", "暗夜风格", "VLOG·MV01", "VLOG·MV02",
     ];
     const { container } = render(<App />);
     const titles = [...container.querySelectorAll(".project-grid .media-card h3")].map(
@@ -169,12 +275,12 @@ describe("AIGC-CHEN portfolio", () => {
     const { container } = render(<App />);
 
     fireEvent.doubleClick(container.querySelector(".project-grid .media-card__visual"));
-    expect(screen.getByRole("dialog", { name: "啊维塔广告 大尺寸播放器" })).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "阿维塔·品牌TVC 大尺寸播放器" })).toBeVisible();
   });
 
   it("preserves the animated hero title semantics", () => {
     render(<App />);
-    const heading = screen.getByRole("heading", { level: 1, name: "AIGC-CHEN · WELCOME" });
+    const heading = screen.getByRole("heading", { level: 1, name: "AIGC-CHEN" });
     expect(heading).toHaveAttribute("id", "hero-title");
     expect(heading).toHaveClass("hero__title", "split-parent");
   });
@@ -196,8 +302,9 @@ describe("AIGC-CHEN portfolio", () => {
 
   it("renders the required portfolio sections", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "角色介绍" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "作品案例" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "关于我" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "角色视觉" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "精选作品" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "互动体验" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "联系方式" })).toBeTruthy();
   });
