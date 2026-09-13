@@ -228,7 +228,7 @@ function AppContent() {
               <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
               <h3 id={`work-group-${group.id}`}>{group.title}</h3>
             </header>
-            <div className="project-grid">
+            <div className={`project-grid${group.id === "brand" ? " project-grid--balanced" : ""}`}>
               {group.projects.map((project) => (
                 <MediaCard
                   key={project.id}
