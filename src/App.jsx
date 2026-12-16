@@ -287,7 +287,7 @@ function AppContent() {
               className="experience-media experience-media--video"
               src={heroProject.src}
               poster={heroProject.poster}
-              ariaLabel="测试成功动态影像"
+              ariaLabel={`${heroProject.title}动态影像`}
             />
           </div>
           <div className="experience-stage__copy">

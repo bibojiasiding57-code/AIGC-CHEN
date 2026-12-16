@@ -17,13 +17,13 @@ describe("Selected films", () => {
     expect(tall.projects).toEqual(projects.filter((item) => item.orientation === "portrait"));
     expect(wide.projects).toEqual(projects.filter((item) => item.orientation === "landscape"));
     expect(wide.projects.map(({ title }) => title)).toEqual([
-      "扇底一羽光", "一池夏，一叶秋", "一伞入青冥", "红袖扫千山", "蝶宿朱门",
-      "指尖小剧场", "午夜跳色", "红盔下的晴天", "白昼失真", "鱼群游过黄昏",
-      "长廊起风时", "衔一茎夏天", "杯底的霓虹", "万花筒的眼睛", "一线寒潮",
-      "玫瑰园的黄昏", "烛光之外的来客", "saber拟人化", "晚餐变奏曲",
+      "戏中人", "缘字诀", "薰儿", "你我皆是戏中人", "镜花水月",
+      "一触即蓝", "风格探索", "旋风少女", "我来同你玩", "发丝微乱",
+      "黑色高跟鞋", "回到那个夏天", "紫色韵味", "慢调升格", "消我泱泱三千恨",
+      "紫萝兰", "美剧探索", "EX  saber！", "钢琴转场",
     ]);
     expect(tall.projects.map(({ title }) => title)).toEqual([
-      "半面入戏", "寸光起势", "珠翠惊梦", "薄荷节拍", "晚安以前",
+      "飞鸟与鱼", "学功夫，练武术！", "戏中面具", "随性舞蹈", "自然测试",
     ]);
   });
 });

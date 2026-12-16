@@ -15,7 +15,7 @@ describe("Works project data", () => {
     expect(projects).toHaveLength(24);
     expect(projects[17]).toMatchObject({
       id: "test-success",
-      title: "saber拟人化",
+      title: "EX  saber！",
       orientation: "landscape",
       type: "video",
       year: "2026",

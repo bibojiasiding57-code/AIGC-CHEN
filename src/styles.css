@@ -686,6 +686,12 @@ video {
   letter-spacing: 0.14em;
 }
 
+.media-card__footer h3,
+.works-dialog__header h2 {
+  white-space: pre-wrap;
+  text-wrap: balance;
+}
+
 .media-card__footer h3 {
   margin: 0;
   font-size: clamp(24px, 2vw, 34px);
