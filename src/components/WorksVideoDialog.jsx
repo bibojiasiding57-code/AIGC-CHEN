@@ -1,11 +1,19 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
-import usePlaybackBuffer from "../hooks/usePlaybackBuffer";
 
 export default function WorksVideoDialog({ project, onClose }) {
   const dialogRef = useRef(null);
   const videoRef = useRef(null);
-  const { status, resume } = usePlaybackBuffer(videoRef, project?.src);
+  const [status, setStatus] = useState(null);
+
+  const startPlayback = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.error) video.load();
+    video.play()?.catch?.((error) => {
+      if (error.name === "NotAllowedError" && videoRef.current === video) setStatus("blocked");
+    });
+  };
 
   const requestClose = () => {
     const dialog = dialogRef.current;
@@ -15,6 +23,7 @@ export default function WorksVideoDialog({ project, onClose }) {
 
   useEffect(() => {
     const dialog = dialogRef.current;
+    setStatus(null);
     if (!dialog) return undefined;
 
     if (!project) {
@@ -23,7 +32,8 @@ export default function WorksVideoDialog({ project, onClose }) {
     }
 
     if (!dialog.open) dialog.showModal();
-  }, [project]);
+    startPlayback();
+  }, [project?.src]);
 
   return (
     <dialog
@@ -63,7 +73,11 @@ export default function WorksVideoDialog({ project, onClose }) {
               className="works-dialog__video"
               poster={project.poster}
               controls={true}
-              autoPlay
+              onWaiting={() => setStatus("waiting")}
+              onPlaying={() => setStatus(null)}
+              onCanPlay={() => setStatus(current => current === "waiting" ? null : current)}
+              onPause={() => setStatus(current => current === "waiting" ? null : current)}
+              onError={() => setStatus("error")}
               muted
               loop
               playsInline
@@ -73,8 +87,13 @@ export default function WorksVideoDialog({ project, onClose }) {
             />
             {status && (
               <div className="works-dialog__buffer">
-                <span role="status">{status.message}</span>
-                {status.action && <button type="button" onClick={resume}>{status.action}</button>}
+                {status === "waiting" ? (
+                  <span role="status">正在加载原画…</span>
+                ) : (
+                  <button type="button" onClick={startPlayback}>
+                    {status === "error" ? "重新加载" : "播放原画"}
+                  </button>
+                )}
               </div>
             )}
           </div>
