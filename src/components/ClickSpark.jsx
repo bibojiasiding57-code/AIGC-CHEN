@@ -23,6 +23,8 @@ function ClickSpark({
   const canvasRef = useRef(null);
 
   useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+      window.matchMedia?.("(pointer: coarse)").matches || duration <= 0 || sparkCount <= 0) return;
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return undefined;
@@ -83,12 +85,8 @@ function ClickSpark({
       }
     };
 
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const coarsePointer = window.matchMedia?.("(pointer: coarse)").matches;
-    const effectsDisabled = reducedMotion || coarsePointer;
-
     const handleClick = event => {
-      if (effectsDisabled || duration <= 0 || sparkCount <= 0) return;
+      if (event.target?.closest?.("dialog, .hero__film, .media-card__visual, .media-card__arrow")) return;
 
       const rect = canvas.getBoundingClientRect();
       const startTime = performance.now();

@@ -36,6 +36,15 @@ describe("WorksVideoDialog", () => {
     return render(<WorksVideoDialog project={project} onClose={onClose} />);
   }
 
+  function fail(video, code = 2) {
+    Object.defineProperty(video, "error", { configurable: true, value: { code } });
+    video.load.mockImplementation(() => {
+      Object.defineProperty(video, "error", { configurable: true, value: null });
+      video.currentTime = 0;
+    });
+    fireEvent.error(video);
+  }
+
   it("lets the native player start one original source without restarting the load", () => {
     const { container } = renderDialog();
     const modal = container.querySelector(".works-dialog__video");
@@ -89,5 +98,89 @@ describe("WorksVideoDialog", () => {
     fireEvent.canPlayThrough(video);
     expect(screen.queryByRole("status")).toBeNull();
     expect(video.play).toHaveBeenCalledOnce();
+  });
+
+  it("recovers once from a network error and seeks before restarting playback", () => {
+    const { container } = renderDialog();
+    const video = container.querySelector("video");
+    video.currentTime = 4.25;
+    fail(video);
+    expect(video.load).toHaveBeenCalledOnce();
+    expect(video.play).toHaveBeenCalledOnce();
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBe(4.25);
+    expect(video.play).toHaveBeenCalledTimes(2);
+    video.currentTime = 6;
+    fail(video);
+    expect(video.load).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "重新加载" }));
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBe(6);
+    expect(video.play).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps the seek target if the automatic attempt fails before metadata arrives", () => {
+    const { container } = renderDialog();
+    const video = container.querySelector("video");
+    video.currentTime = 7.5;
+    fail(video);
+    fail(video);
+    fireEvent.waiting(video);
+    expect(video.load).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "重新加载" }));
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBe(7.5);
+    expect(video.load).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([1, 3, 4])("does not retry non-network media error %i automatically", (code) => {
+    const { container } = renderDialog();
+    const video = container.querySelector("video");
+    fail(video, code);
+    fireEvent(window, new Event("online"));
+    expect(video.load).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "重新加载" })).toBeVisible();
+  });
+
+  it("does not restart a paused film when a fatal network error arrives", () => {
+    const { container } = renderDialog();
+    const video = container.querySelector("video");
+    fireEvent.pause(video);
+    fail(video);
+    fireEvent(window, new Event("online"));
+    expect(video.load).not.toHaveBeenCalled();
+    expect(video.play).toHaveBeenCalledOnce();
+  });
+
+  it("retries on reconnect only once, respecting a pause before metadata", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const { container } = renderDialog();
+    const video = container.querySelector("video");
+    video.currentTime = 2;
+    fail(video);
+    expect(video.load).not.toHaveBeenCalled();
+    fireEvent(window, new Event("online"));
+    fireEvent(window, new Event("online"));
+    expect(video.load).toHaveBeenCalledOnce();
+    fireEvent.pause(video);
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBe(2);
+    expect(video.play).toHaveBeenCalledOnce();
+  });
+
+  it.each(["close", "switch", "unmount"])("cancels offline recovery on %s", action => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const { container, rerender, unmount } = renderDialog();
+    const video = container.querySelector("video");
+    fail(video);
+    if (action === "close") fireEvent.click(container.querySelector(".works-dialog__header button"));
+    if (action === "switch") rerender(<WorksVideoDialog project={{ ...project, id: "next", src: "/next.mp4" }} />);
+    if (action === "unmount") unmount();
+    video.load.mockClear();
+    video.play.mockClear();
+    fireEvent(window, new Event("online"));
+    fireEvent.loadedMetadata(video);
+    expect(video.load).not.toHaveBeenCalled();
+    expect(video.play).not.toHaveBeenCalled();
   });
 });

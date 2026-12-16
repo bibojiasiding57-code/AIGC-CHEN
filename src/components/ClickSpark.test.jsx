@@ -48,6 +48,13 @@ afterEach(() => {
 });
 
 describe("ClickSpark", () => {
+  it("does not draw behind the video player", () => {
+    const { container } = render(<ClickSpark><button className="hero__film" /><dialog open><button /></dialog></ClickSpark>);
+    fireEvent.click(container.querySelector(".hero__film"));
+    fireEvent.click(container.querySelector("dialog button"));
+    expect(requestAnimationFrame).not.toHaveBeenCalled();
+  });
+
   it("renders children with a fixed, non-interactive full-screen canvas", () => {
     const { container } = render(<ClickSpark><button>Action</button></ClickSpark>);
 

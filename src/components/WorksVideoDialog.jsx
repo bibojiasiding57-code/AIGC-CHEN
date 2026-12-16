@@ -4,15 +4,40 @@ import { X } from "@phosphor-icons/react";
 export default function WorksVideoDialog({ project, onClose }) {
   const dialogRef = useRef(null);
   const videoRef = useRef(null);
+  const sessionRef = useRef(null);
   const [status, setStatus] = useState(null);
 
   const startPlayback = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (video.error) video.load();
-    video.play()?.catch?.((error) => {
-      if (error.name === "NotAllowedError" && videoRef.current === video) setStatus("blocked");
+    const session = sessionRef.current;
+    if (!session) return;
+    session.wantsPlay = true;
+    if (session.position !== null) return session.reload();
+    session.video.play()?.catch?.((error) => {
+      if (error.name === "NotAllowedError" && sessionRef.current === session && session.position === null) {
+        session.wantsPlay = false;
+        setStatus("blocked");
+      }
     });
+  };
+
+  const handleError = ({ currentTarget: video }) => {
+    const session = sessionRef.current;
+    if (session?.video !== video || !video.error) return;
+    // A failed reload may report time zero. Keep the original seek target.
+    session.position ??= video.currentTime;
+    setStatus("error");
+    if (video.error.code !== 2 /* MEDIA_ERR_NETWORK */ || session.retried || !session.wantsPlay) return;
+    session.retried = true;
+    if (navigator.onLine === false) window.addEventListener("online", session.reload, { once: true });
+    else session.reload();
+  };
+
+  const restorePosition = ({ currentTarget: video }) => {
+    const session = sessionRef.current;
+    if (session?.video !== video || session.position === null || video.error) return;
+    if (session.position > 0) video.currentTime = session.position;
+    session.position = null;
+    if (session.wantsPlay) startPlayback();
   };
 
   const requestClose = () => {
@@ -32,8 +57,26 @@ export default function WorksVideoDialog({ project, onClose }) {
     }
 
     if (!dialog.open) dialog.showModal();
+    const session = {
+      video: videoRef.current,
+      position: null,
+      retried: false,
+      wantsPlay: true,
+      reload() {
+        window.removeEventListener("online", session.reload);
+        if (sessionRef.current !== session || !dialog.open || !session.wantsPlay) return;
+        setStatus("waiting");
+        session.video.load();
+      },
+      dispose() {
+        window.removeEventListener("online", session.reload);
+        if (sessionRef.current === session) sessionRef.current = null;
+      },
+    };
+    sessionRef.current = session;
     startPlayback();
-  }, [project?.src]);
+    return session.dispose;
+  }, [project?.id, project?.src]);
 
   return (
     <dialog
@@ -42,6 +85,7 @@ export default function WorksVideoDialog({ project, onClose }) {
       data-orientation={project?.orientation}
       aria-label={project ? `${project.title} 大尺寸播放器` : "作品大尺寸播放器"}
       onClose={() => {
+        sessionRef.current?.dispose();
         const video = videoRef.current;
         if (video?.hasAttribute("src")) {
           video.pause();
@@ -73,11 +117,18 @@ export default function WorksVideoDialog({ project, onClose }) {
               className="works-dialog__video"
               poster={project.poster}
               controls={true}
-              onWaiting={() => setStatus("waiting")}
+              onWaiting={() => setStatus(current => current === "error" ? current : "waiting")}
+              onLoadedMetadata={restorePosition}
+              onPlay={() => {
+                if (sessionRef.current) sessionRef.current.wantsPlay = true;
+              }}
               onPlaying={() => setStatus(null)}
               onCanPlay={() => setStatus(current => current === "waiting" ? null : current)}
-              onPause={() => setStatus(current => current === "waiting" ? null : current)}
-              onError={() => setStatus("error")}
+              onPause={() => {
+                if (sessionRef.current) sessionRef.current.wantsPlay = false;
+                setStatus(current => current === "waiting" ? null : current);
+              }}
+              onError={handleError}
               muted
               loop
               playsInline

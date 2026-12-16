@@ -7,28 +7,6 @@ vi.mock("./components/LaserFlow", () => ({
   default: () => <div data-testid="laser-flow" />,
 }));
 
-vi.mock("./components/SplitText", () => ({
-  default: ({ tag: Tag = "p", text, className = "", ...props }) => {
-    const {
-      delay,
-      duration,
-      ease,
-      splitType,
-      from,
-      to,
-      threshold,
-      rootMargin,
-      textAlign,
-      ...elementProps
-    } = props;
-    return (
-      <Tag {...elementProps} className={["split-parent", className].filter(Boolean).join(" ")}>
-        {text}
-      </Tag>
-    );
-  },
-}));
-
 vi.mock("./components/ClickSpark", () => ({
   default: ({ children }) => <div data-testid="click-spark-root">{children}</div>,
 }));
@@ -237,6 +215,9 @@ describe("AIGC-CHEN portfolio", () => {
     const heading = screen.getByRole("heading", { level: 1, name: "AIGC-CHEN" });
     expect(heading).toHaveAttribute("id", "hero-title");
     expect(heading).toHaveClass("hero__title", "split-parent");
+    expect(heading).toHaveTextContent("AIGC-CHEN");
+    expect(heading.querySelectorAll(".split-char")).toHaveLength(9);
+    expect(heading.lastElementChild.style.animationDelay).toBe("304ms");
   });
 
   it("defers nearby experience images and the laser until the open film is closed", async () => {

@@ -4,7 +4,7 @@ import { Play, Sparkle } from "@phosphor-icons/react";
 import { heroProject } from "../data/portfolio";
 
 // Render the same cover as a native film link until the interactive player is ready.
-export default function Hero({ onOpen, AnimatedTitle }) {
+export default function Hero({ onOpen }) {
   const coverRef = useRef(null);
   const cover = useCover(heroProject.id, coverRef);
   const Film = onOpen ? "button" : "a";
@@ -27,23 +27,13 @@ export default function Hero({ onOpen, AnimatedTitle }) {
             <Sparkle weight="fill" aria-hidden="true" />
             <span>AIGC编导 · 全流程视频制作 / AIGC DIRECTOR &amp; END-TO-END VIDEO</span>
           </p>
-          {AnimatedTitle ? (
-            <AnimatedTitle
-              id="hero-title"
-              aria-label="AIGC-CHEN"
-              tag="h1"
-              className="hero__title"
-              text="AIGC-CHEN"
-              splitType="chars"
-              delay={38}
-              duration={0.85}
-              ease="power3.out"
-              from={{ opacity: 0, y: "0.42em" }}
-              to={{ opacity: 1, y: 0 }}
-              threshold={0.1}
-              rootMargin="-100px"
-              textAlign="left"
-            />
+          {onOpen ? (
+            <h1 id="hero-title" className="hero__title split-parent" aria-label="AIGC-CHEN">
+              {Array.from("AIGC-CHEN", (letter, i) => (
+                <span key={i} className="split-char" aria-hidden="true"
+                  style={{ animationDelay: `${i * 38}ms` }}>{letter}</span>
+              ))}
+            </h1>
           ) : (
             <h1 id="hero-title" className="hero__title">AIGC-CHEN</h1>
           )}

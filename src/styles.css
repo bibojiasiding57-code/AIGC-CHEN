@@ -177,11 +177,23 @@ video {
 
 .hero__title.split-parent {
   width: 100%;
+  overflow: hidden;
   white-space: nowrap;
 }
 
 .hero__title .split-char {
   display: inline-block;
+}
+
+@keyframes hero-letter {
+  from { opacity: 0; transform: translateY(0.42em); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero__title .split-char {
+    animation: hero-letter 850ms cubic-bezier(0.165, 0.84, 0.44, 1) backwards;
+  }
 }
 
 .hero__title .split-char--separator {
@@ -224,17 +236,19 @@ video {
   inset: 0;
   background: linear-gradient(120deg, #273847, #365569, #273847);
   background-size: 200% 100%;
-  animation: cover-loading 2s ease-in-out infinite alternate;
 }
 
 @keyframes cover-loading {
   to { background-position: 100% 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hero__film:has(img:not([src]))::before,
-  .media-card__visual:has(img:not([src]))::before {
-    animation: none;
+@media (prefers-reduced-motion: no-preference) {
+  .hero__film:has(img[data-cover-near]:not([src]))::before,
+  .media-card[data-cover-near] .media-card__visual:has(img:not([src]))::before {
+    animation: cover-loading 2s ease-in-out infinite alternate;
+  }
+  html:has(.works-dialog[open]) :is(.hero__film, .media-card__visual)::before {
+    animation-play-state: paused;
   }
 }
 
@@ -918,8 +932,8 @@ video {
 }
 
 .experience-stage {
-  --pointer-x: 50%;
-  --pointer-y: 50%;
+  --pointer-x: 0px;
+  --pointer-y: 0px;
   position: relative;
   min-height: 720px;
   overflow: hidden;
@@ -932,15 +946,15 @@ video {
 
 .experience-stage::after {
   position: absolute;
-  left: var(--pointer-x);
-  top: var(--pointer-y);
+  left: 50%;
+  top: 50%;
   z-index: -1;
   width: 260px;
   height: 260px;
   border-radius: 50%;
   background: rgba(255, 177, 77, 0.38);
   filter: blur(70px);
-  transform: translate(-50%, -50%);
+  transform: translate(calc(var(--pointer-x) - 50%), calc(var(--pointer-y) - 50%));
   content: "";
   pointer-events: none;
 }

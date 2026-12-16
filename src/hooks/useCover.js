@@ -17,18 +17,22 @@ export default function useCover(id, ref) {
     if (!queue || !cover || !ref.current) return;
     const watch = () => queue.watch(cover.src, setSrc);
     if (typeof IntersectionObserver !== "function") return watch();
+    const element = ref.current;
     let unsubscribe;
     const observer = new IntersectionObserver(entries => {
-      if (entries[entries.length - 1].isIntersecting) {
+      const near = entries[entries.length - 1].isIntersecting;
+      element.toggleAttribute("data-cover-near", near);
+      if (near) {
         unsubscribe ??= watch();
       } else {
         unsubscribe?.();
         unsubscribe = undefined;
       }
     }, { rootMargin: "140px 0px" });
-    observer.observe(ref.current);
+    observer.observe(element);
     return () => {
       observer.disconnect();
+      element.removeAttribute("data-cover-near");
       unsubscribe?.();
     };
   }, [id, queue, ref]);

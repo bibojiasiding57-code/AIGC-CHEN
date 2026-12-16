@@ -85,3 +85,28 @@ it("limits retries, lets other visible cards through, and recovers when online",
   await advance(200);
   expect(show).toHaveBeenCalledWith("blob:cover");
 });
+
+it("skips an unresponsive cover then retries it without blocking other cards", async () => {
+  request.mockImplementationOnce((_, { signal }) =>
+    new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason))));
+  queue.watch("a", vi.fn());
+  queue.watch("b", vi.fn());
+  await advance(12200);
+  expect(request.mock.calls.map(([url]) => url)).toEqual(["a", "b"]);
+  expect(queue.get("a")).toBeUndefined();
+  await advance(1300);
+  expect(queue.get("a")).toBe("blob:cover");
+});
+
+it("releases damaged artwork instead of caching it as a valid cover", async () => {
+  const decode = vi.fn().mockRejectedValueOnce(new Error("Bad image")).mockResolvedValue(undefined);
+  vi.stubGlobal("Image", class { decode = decode; });
+  const show = vi.fn();
+  queue.watch("a", show);
+  await advance(500);
+  expect(show).not.toHaveBeenCalled();
+  expect(revoke).toHaveBeenCalledOnce();
+  await advance(1400);
+  expect(show).toHaveBeenCalledOnce();
+  expect(request).toHaveBeenCalledTimes(2);
+});

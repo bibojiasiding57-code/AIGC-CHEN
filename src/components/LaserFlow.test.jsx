@@ -154,6 +154,21 @@ afterEach(() => {
 });
 
 describe("LaserFlow", () => {
+  it("suspends the animation loop without recreating WebGL during playback", () => {
+    const { rerender } = render(<LaserFlow />);
+    const renderer = threeState.renderers[0];
+    flushAnimationFrame();
+    rerender(<LaserFlow paused />);
+    renderer.render.mockClear();
+    expect(animationFrames.size).toBe(0);
+    flushAnimationFrame();
+    expect(renderer.render).not.toHaveBeenCalled();
+    rerender(<LaserFlow paused={false} />);
+    flushAnimationFrame();
+    expect(renderer.render).toHaveBeenCalledOnce();
+    expect(threeState.renderers).toHaveLength(1);
+  });
+
   it("falls back without breaking the page when WebGL cannot initialize", async () => {
     threeState.throwOnConstruct = true;
     render(<LaserFlow />);

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import './LaserFlow.css';
 
@@ -240,6 +240,7 @@ void main(){
 
 export const LaserFlow = ({
   pointerTargetRef,
+  paused = false,
   className,
   style,
   wispDensity = 0.72,
@@ -275,6 +276,13 @@ export const LaserFlow = ({
   const documentVisibilityPausedRef = useRef(false);
   const contextLossPausedRef = useRef(false);
   const inViewRef = useRef(true);
+  const pausedRef = useRef(paused);
+  const syncLoopRef = useRef(null);
+
+  useLayoutEffect(() => {
+    pausedRef.current = paused;
+    syncLoopRef.current?.();
+  }, [paused]);
 
   const hexToRGB = hex => {
     let c = hex.trim();
@@ -385,7 +393,8 @@ export const LaserFlow = ({
 
     const mouseTarget = new THREE.Vector2(0, 0);
     const mouseSmooth = new THREE.Vector2(0, 0);
-    const isPaused = () => documentVisibilityPausedRef.current || contextLossPausedRef.current;
+    const isPaused = () => pausedRef.current || !inViewRef.current ||
+      documentVisibilityPausedRef.current || contextLossPausedRef.current;
 
     const setSizeNow = () => {
       const w = mount.clientWidth || 1;
@@ -422,7 +431,8 @@ export const LaserFlow = ({
 
     const io = new IntersectionObserver(
       entries => {
-        inViewRef.current = entries[0]?.isIntersecting ?? true;
+        inViewRef.current = entries[entries.length - 1]?.isIntersecting ?? true;
+        syncLoopRef.current?.();
       },
       { root: null, threshold: 0 }
     );
@@ -430,6 +440,7 @@ export const LaserFlow = ({
 
     const onVis = () => {
       documentVisibilityPausedRef.current = document.hidden;
+      syncLoopRef.current?.();
     };
     document.addEventListener('visibilitychange', onVis, { passive: true });
 
@@ -453,12 +464,14 @@ export const LaserFlow = ({
     const onCtxLost = event => {
       event.preventDefault();
       contextLossPausedRef.current = true;
+      syncLoopRef.current?.();
       mount.dataset.laserState = 'fallback';
     };
     const onCtxRestored = () => {
       contextLossPausedRef.current = false;
       mount.dataset.laserState = 'ready';
       scheduleResize();
+      syncLoopRef.current?.();
     };
     canvas.addEventListener('webglcontextlost', onCtxLost, false);
     canvas.addEventListener('webglcontextrestored', onCtxRestored, false);
@@ -503,8 +516,9 @@ export const LaserFlow = ({
     };
 
     const animate = () => {
+      raf = 0;
+      if (isPaused()) return;
       raf = requestAnimationFrame(animate);
-      if (isPaused() || !inViewRef.current) return;
 
       const t = clock.getElapsedTime();
       const dt = Math.max(0, t - prevTime);
@@ -515,7 +529,7 @@ export const LaserFlow = ({
       const instFps = 1000 / Math.max(1, emaDtRef.current);
       fpsSamplesRef.current.push(instFps);
 
-      uniforms.iTime.value = t;
+      uniforms.iTime.value += dt;
 
       const cdt = Math.min(0.033, Math.max(0.001, dt));
       uniforms.uFlowTime.value += cdt;
@@ -538,9 +552,23 @@ export const LaserFlow = ({
       adjustDprIfNeeded(performance.now());
     };
 
-    animate();
+    // Keep the GL resources, but stop scheduling work behind the player or offscreen.
+    syncLoopRef.current = () => {
+      if (isPaused()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (!raf) {
+        prevTime = clock.getElapsedTime();
+        fpsSamplesRef.current = [];
+        emaDtRef.current = 16.7;
+        lastFpsCheckRef.current = performance.now();
+        raf = requestAnimationFrame(animate);
+      }
+    };
+    syncLoopRef.current();
 
     return () => {
+      syncLoopRef.current = null;
       cancelAnimationFrame(raf);
       cancelAnimationFrame(resizeRaf);
       ro.disconnect();

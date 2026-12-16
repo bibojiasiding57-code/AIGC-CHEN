@@ -4,7 +4,6 @@ import MediaCard from "./components/MediaCard";
 import ClickSpark from "./components/ClickSpark";
 import RevealMedia from "./components/RevealMedia";
 import SectionHeading from "./components/SectionHeading";
-import SplitText from "./components/SplitText";
 import WorksVideoDialog from "./components/WorksVideoDialog";
 import { navItems, projects } from "./data/portfolio";
 import { workGroups } from "./data/selectedWork";
@@ -140,14 +139,17 @@ export default function App() {
       if (!stage || !pointer) return;
 
       const stageRect = stage.getBoundingClientRect();
-      stage.style.setProperty("--pointer-x", `${pointer.clientX - stageRect.left}px`);
-      stage.style.setProperty("--pointer-y", `${pointer.clientY - stageRect.top}px`);
+      const media = Array.from(stage.querySelectorAll("[data-reveal-media]"), node =>
+        [node, node.getBoundingClientRect()]
+      );
+      // Measure all layers before mutating styles, once per frame.
+      stage.style.setProperty("--pointer-x", `${pointer.clientX - stageRect.left - stageRect.width / 2}px`);
+      stage.style.setProperty("--pointer-y", `${pointer.clientY - stageRect.top - stageRect.height / 2}px`);
 
-      stage.querySelectorAll("[data-reveal-media]").forEach((node) => {
-        const rect = node.getBoundingClientRect();
+      media.forEach(([node, rect]) => {
         node.style.setProperty("--reveal-x", `${pointer.clientX - rect.left}px`);
         node.style.setProperty("--reveal-y", `${pointer.clientY - rect.top}px`);
-        node.setAttribute("data-reveal-active", "true");
+        if (!node.hasAttribute("data-reveal-active")) node.setAttribute("data-reveal-active", "true");
       });
     });
   };
@@ -182,7 +184,7 @@ export default function App() {
           ))}
         </div>
       </nav>
-      <Hero onOpen={openFilm} AnimatedTitle={SplitText} />
+      <Hero onOpen={openFilm} />
 
       <div className="category-line" aria-hidden="true">
         <span>DESIGN PROJECT</span>
@@ -255,7 +257,7 @@ export default function App() {
           {experienceReady && laserFlowEnabled ? (
             <Suspense fallback={null}>
               <div className="experience-stage__laser" aria-hidden="true">
-                <LaserFlow pointerTargetRef={experienceRef} color="#F6A04D" dpr={1.5} />
+                <LaserFlow pointerTargetRef={experienceRef} paused={Boolean(selectedProject)} color="#F6A04D" dpr={1.5} />
               </div>
             </Suspense>
           ) : null}
