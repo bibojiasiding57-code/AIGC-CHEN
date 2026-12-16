@@ -115,7 +115,7 @@ describe("AIGC-CHEN portfolio", () => {
     expect(container.querySelector(".bento-grid")).not.toBeInTheDocument();
   });
 
-  it("opens the existing Saber dialog from a poster-only Hero", () => {
+  it("opens 戏中人 from its poster in the hero", () => {
     HTMLDialogElement.prototype.showModal = vi.fn(function showModal() {
       this.open = true;
     });
@@ -123,10 +123,11 @@ describe("AIGC-CHEN portfolio", () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
     const { container } = render(<App />);
     expect(container.querySelector(".hero video")).toBeNull();
-    expect(screen.getByAltText("EX saber！作品封面")).toHaveAttribute("src", "/media/works/posters/test-success.webp");
-    fireEvent.click(screen.getByRole("button", { name: "播放EX saber！作品" }));
-    expect(screen.getByRole("dialog", { name: "EX saber！ 大尺寸播放器" })).toBeVisible();
-    expect(screen.getByLabelText("EX saber！ 大尺寸视频")).toHaveAttribute("src", "/videos/test-success.mp4");
+    const hero = within(container.querySelector(".hero"));
+    expect(hero.getByAltText("戏中人作品封面")).toHaveAttribute("src", "/media/works/posters/reel-07.webp");
+    fireEvent.click(hero.getByRole("button", { name: "播放戏中人作品" }));
+    expect(screen.getByRole("dialog", { name: "戏中人 大尺寸播放器" })).toBeVisible();
+    expect(screen.getByLabelText("戏中人 大尺寸视频")).toHaveAttribute("src", "/videos/reel-07.mp4");
     expect(screen.queryByRole("link", { name: "SCROLL" })).not.toBeInTheDocument();
   });
 

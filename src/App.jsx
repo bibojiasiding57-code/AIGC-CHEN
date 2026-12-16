@@ -14,6 +14,8 @@ import useLaserFlowEnabled from "./hooks/useLaserFlowEnabled";
 import { getSectionId } from "./utils/ui";
 
 const LaserFlow = lazy(() => import("./components/LaserFlow"));
+const heroProject = projects.find(({ id }) => id === "reel-07");
+const experienceProject = projects.find(({ id }) => id === "test-success");
 
 const moods = [
   { id: "immersive", label: "沉浸", caption: "Deep / Cinematic" },
@@ -28,7 +30,6 @@ function AppContent() {
   const experienceRef = useRef(null);
   const experienceRafRef = useRef(null);
   const pendingPointerRef = useRef(null);
-  const heroProject = projects.find(({ id }) => id === "test-success");
   const singleFilm = projects.length === 1;
 
   useEffect(() => {
@@ -285,9 +286,9 @@ function AppContent() {
             />
             <ExperienceVideo
               className="experience-media experience-media--video"
-              src={heroProject.src}
-              poster={heroProject.poster}
-              ariaLabel={`${heroProject.title}动态影像`}
+              src={experienceProject.src}
+              poster={experienceProject.poster}
+              ariaLabel={`${experienceProject.title}动态影像`}
             />
           </div>
           <div className="experience-stage__copy">
