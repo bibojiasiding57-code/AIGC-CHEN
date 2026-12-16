@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import { projects } from "./data/portfolio";
+import { projects, resolveVideoSrc } from "./data/portfolio";
 
 vi.mock("./components/LaserFlow", () => ({
   default: () => <div data-testid="laser-flow" />,
@@ -127,7 +127,7 @@ describe("AIGC-CHEN portfolio", () => {
     expect(hero.getByAltText("戏中人作品封面")).not.toHaveAttribute("src");
     fireEvent.click(hero.getByRole("button", { name: "播放戏中人作品" }));
     expect(screen.getByRole("dialog", { name: "戏中人 大尺寸播放器" })).toBeVisible();
-    expect(screen.getByLabelText("戏中人 大尺寸视频")).toHaveAttribute("src", "/videos/reel-07.mp4");
+    expect(screen.getByLabelText("戏中人 大尺寸视频")).toHaveAttribute("src", resolveVideoSrc("/videos/reel-07.mp4"));
     expect(screen.queryByRole("link", { name: "SCROLL" })).not.toBeInTheDocument();
   });
 
@@ -206,7 +206,7 @@ describe("AIGC-CHEN portfolio", () => {
     const poster = card.querySelector("img.media-card__poster");
 
     expect(card.querySelector("h3").textContent).toBe("EX  saber！");
-    expect(visual).toHaveAttribute("data-video-src", "/videos/test-success.mp4");
+    expect(visual).toHaveAttribute("data-video-src", resolveVideoSrc("/videos/test-success.mp4"));
     expect(card.querySelector("video")).toBeNull();
     expect(poster).not.toHaveAttribute("src");
     expect(card.querySelector(".media-card__play")).toHaveAccessibleName("大尺寸播放 EX saber！");
@@ -215,7 +215,7 @@ describe("AIGC-CHEN portfolio", () => {
     const dialog = screen.getByRole("dialog", { name: "EX saber！ 大尺寸播放器" });
     const dialogVideo = screen.getByLabelText("EX saber！ 大尺寸视频");
     expect(dialog).toBeVisible();
-    expect(dialogVideo).toHaveAttribute("src", "/videos/test-success.mp4");
+    expect(dialogVideo).toHaveAttribute("src", resolveVideoSrc("/videos/test-success.mp4"));
     expect(dialogVideo).toHaveAttribute("controls");
   });
 
@@ -266,7 +266,7 @@ describe("AIGC-CHEN portfolio", () => {
     expect(stage.querySelector(".experience-stage__laser")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "播放戏中人作品" }));
     intersect(true);
-    expect(screen.getByLabelText("戏中人 大尺寸视频")).toHaveAttribute("src", "/videos/reel-07.mp4");
+    expect(screen.getByLabelText("戏中人 大尺寸视频")).toHaveAttribute("src", resolveVideoSrc("/videos/reel-07.mp4"));
     expect(stage.querySelector("img")).toBeNull();
     expect(stage.querySelector(".experience-stage__laser")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "关闭大尺寸播放器" }));

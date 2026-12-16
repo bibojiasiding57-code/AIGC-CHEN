@@ -1,4 +1,5 @@
-export const resolveVideoSrc = (path) => path;
+// Bypass cached 1920px copies without changing the permanent MP4 paths.
+export const resolveVideoSrc = (path) => `${path}?v=native-20261217`;
 
 export const navItems = [
   { label: "精选作品", href: "#works" },

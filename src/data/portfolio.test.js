@@ -29,7 +29,9 @@ describe("Works project data", () => {
       expect(new Set(projects.map((project) => project[key])).size).toBe(projects.length);
     }
     for (const project of projects) {
-      expect(project.src).toBe(`/videos/${project.id}.mp4`);
+      const source = new URL(project.src, "https://aigcchen.cn");
+      expect(source.pathname).toBe(`/videos/${project.id}.mp4`);
+      expect(source.searchParams.get("v")).toBe("native-20261217");
       const file = project.id === "reel-07" ? "reel-07-preview" : project.id;
       expect(project.poster).toBe(`/media/works/posters/${file}.webp`);
       expect(project.title).not.toMatch(/\.mp4|reel-\d+/i);

@@ -24,7 +24,7 @@ const portfolioAssets = {
       "/media/fashion-editorial.jpg",
       "/media/cyber-editorial.jpg",
       "/media/works/posters/reel-07.webp",
-      ...projects.flatMap(({ src, poster }) => [src, poster]),
+      ...projects.flatMap(({ src, poster }) => [src.split("?")[0], poster]),
     ];
     const coverDir = join(dir, "media/covers");
     mkdirSync(coverDir, { recursive: true });
