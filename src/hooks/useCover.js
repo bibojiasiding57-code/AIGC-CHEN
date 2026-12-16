@@ -3,10 +3,10 @@ import covers from "../data/covers.json";
 
 export const CoverContext = createContext(null);
 
-// Only a data URL or an already downloaded object URL may reach an image element.
+// The player uses already downloaded artwork only. Never enlarge a placeholder.
 export function currentCover(queue, id) {
   const cover = covers[id];
-  return cover && (queue?.get(cover.src) || cover.preview);
+  return cover && (queue ? queue.get(cover.src) : cover.src);
 }
 
 export default function useCover(id, ref) {
@@ -25,7 +25,7 @@ export default function useCover(id, ref) {
         unsubscribe?.();
         unsubscribe = undefined;
       }
-    }, { rootMargin: "48px 0px" });
+    }, { rootMargin: "140px 0px" });
     observer.observe(ref.current);
     return () => {
       observer.disconnect();

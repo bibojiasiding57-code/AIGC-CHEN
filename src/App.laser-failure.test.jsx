@@ -1,4 +1,3 @@
-import covers from "./data/covers.json";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import App from "./App";
@@ -15,7 +14,7 @@ it("keeps the portfolio and experience usable after the laser chunk fails", asyn
   const stage = screen.getByTestId("experience-stage");
   await waitFor(() => expect(stage.querySelector(".experience-stage__laser")).toBeEmptyDOMElement());
   expect(screen.getByRole("heading", { name: "精选作品" })).toBeVisible();
-  expect(stage.querySelector(".experience-media--video img")).toHaveAttribute("src", covers["test-success"].preview);
+  expect(stage.querySelector(".experience-media--video img")).not.toHaveAttribute("src");
   expect(stage.querySelector("video")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /柔光/ }));
   expect(stage).toHaveAttribute("data-mood", "soft");

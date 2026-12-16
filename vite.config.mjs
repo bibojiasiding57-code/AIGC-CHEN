@@ -24,8 +24,13 @@ const portfolioAssets = {
       "/media/fashion-editorial.jpg",
       "/media/cyber-editorial.jpg",
       "/media/works/posters/reel-07.webp",
-      ...projects.flatMap(({ id, src, poster }) => [src, poster, covers[id].src]),
+      ...projects.flatMap(({ src, poster }) => [src, poster]),
     ];
+    const coverDir = join(dir, "media/covers");
+    mkdirSync(coverDir, { recursive: true });
+    for (const { id, poster } of projects) {
+      copyFileSync(join(publicDir, poster), join(dir, covers[id].src));
+    }
     for (const file of files) {
       const output = join(dir, file);
       mkdirSync(dirname(output), { recursive: true });
@@ -46,7 +51,20 @@ export default defineConfig({
       clientFiles: ["./src/main.jsx"],
     },
   },
-  plugins: [react(), portfolioAssets],
+  plugins: [
+    react(),
+    portfolioAssets,
+    {
+      name: "original-covers-dev",
+      configureServer(server) {
+        const aliases = new Map(projects.map(({ id, poster }) => [covers[id].src, poster]));
+        server.middlewares.use((req, _res, next) => {
+          if (aliases.has(req.url)) req.url = aliases.get(req.url);
+          next();
+        });
+      },
+    },
+  ],
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.js"],

@@ -39,7 +39,7 @@ describe("MediaCard bandwidth ownership", () => {
       <CoverContext.Provider value={queue}><MediaCard project={project} /></CoverContext.Provider>,
     );
     const poster = container.querySelector(".media-card__poster");
-    expect(poster).toHaveAttribute("src", cover.preview);
+    expect(poster).not.toHaveAttribute("src");
     expect(queue.watch).not.toHaveBeenCalled();
     act(() => notify([{ isIntersecting: true }]));
     expect(queue.watch).toHaveBeenCalledWith(cover.src, expect.any(Function));
@@ -50,11 +50,11 @@ describe("MediaCard bandwidth ownership", () => {
     expect(container.querySelector("video")).toBeNull();
   });
 
-  it("displays the inline image without starting another request on hover", () => {
+  it("uses the original cover without a queue and never starts video on hover", () => {
     const { container } = render(<MediaCard project={project} />);
     const visual = container.querySelector(".media-card__visual");
     expect(visual).toHaveAttribute("data-video-src", project.src);
-    expect(visual.querySelector("img")).toHaveAttribute("src", cover.preview);
+    expect(visual.querySelector("img")).toHaveAttribute("src", cover.src);
     fireEvent.pointerEnter(visual);
     expect(play).not.toHaveBeenCalled();
     expect(container.querySelector("video, .video-loading")).toBeNull();

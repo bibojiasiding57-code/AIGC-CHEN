@@ -1,4 +1,3 @@
-import covers from "./data/covers.json";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -125,7 +124,7 @@ describe("AIGC-CHEN portfolio", () => {
     const { container } = render(<App />);
     expect(container.querySelector(".hero video")).toBeNull();
     const hero = within(container.querySelector(".hero"));
-    expect(hero.getByAltText("戏中人作品封面")).toHaveAttribute("src", covers["reel-07"].preview);
+    expect(hero.getByAltText("戏中人作品封面")).not.toHaveAttribute("src");
     fireEvent.click(hero.getByRole("button", { name: "播放戏中人作品" }));
     expect(screen.getByRole("dialog", { name: "戏中人 大尺寸播放器" })).toBeVisible();
     expect(screen.getByLabelText("戏中人 大尺寸视频")).toHaveAttribute("src", "/videos/reel-07.mp4");
@@ -145,22 +144,16 @@ describe("AIGC-CHEN portfolio", () => {
 
     const stage = screen.getByTestId("experience-stage");
     const poster = within(stage).getByAltText("EX saber！作品封面");
-    expect(poster).toHaveAttribute("src", covers["test-success"].preview);
+    expect(poster).not.toHaveAttribute("src");
     expect(poster).toHaveAttribute("loading", "lazy");
     expect(poster.parentElement).toHaveAttribute("data-reveal-media");
     expect(stage.querySelector("video")).toBeNull();
 
-    expect(screen.getByAltText("红黑时尚编辑视觉")).toHaveAttribute(
-      "src",
-      covers.fashion.preview,
-    );
-    expect(screen.getByAltText("赛博角色编辑视觉")).toHaveAttribute(
-      "src",
-      covers.cyber.preview,
-    );
+    expect(screen.getByAltText("红黑时尚编辑视觉")).not.toHaveAttribute("src");
+    expect(screen.getByAltText("赛博角色编辑视觉")).not.toHaveAttribute("src");
   });
 
-  it("shows all 24 films with the correct posters and defers every card's video request", () => {
+  it("does not start a video or show a low-resolution image before a full cover arrives", () => {
     const { container } = render(<App />);
     expect(screen.getByText("24 PROJECTS / 2026")).toBeVisible();
     const cards = [...container.querySelectorAll("#works .media-card")];
@@ -170,7 +163,7 @@ describe("AIGC-CHEN portfolio", () => {
       const project = projects.find(({ id }) => id === card.dataset.projectId);
       expect(card.querySelector("h3").textContent).toBe(project.title);
       const poster = card.querySelector("img.media-card__poster");
-      expect(poster).toHaveAttribute("src", covers[project.id].preview);
+      expect(poster).not.toHaveAttribute("src");
       expect(card.querySelector("video, source")).toBeNull();
       expect(card.querySelector(".media-card__visual")).toHaveAttribute("data-video-src", project.src);
     }
@@ -192,7 +185,7 @@ describe("AIGC-CHEN portfolio", () => {
       expect(dialog).toHaveAttribute("data-orientation", orientation);
       const player = dialog.querySelector("video");
       expect(player).toHaveAttribute("src", project.src);
-      expect(player).toHaveAttribute("poster", covers[project.id].preview);
+      expect(player).not.toHaveAttribute("poster");
       expect(player).toHaveAttribute("controls");
       expect(container.querySelectorAll("#works video[src]")).toHaveLength(1);
       fireEvent.click(within(dialog).getByRole("button", { name: "关闭大尺寸播放器" }));
@@ -215,7 +208,7 @@ describe("AIGC-CHEN portfolio", () => {
     expect(card.querySelector("h3").textContent).toBe("EX  saber！");
     expect(visual).toHaveAttribute("data-video-src", "/videos/test-success.mp4");
     expect(card.querySelector("video")).toBeNull();
-    expect(poster).toHaveAttribute("src", covers["test-success"].preview);
+    expect(poster).not.toHaveAttribute("src");
     expect(card.querySelector(".media-card__play")).toHaveAccessibleName("大尺寸播放 EX saber！");
 
     fireEvent.click(card.querySelector(".media-card__play"));

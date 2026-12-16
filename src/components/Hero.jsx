@@ -55,7 +55,7 @@ export default function Hero({ onOpen, AnimatedTitle }) {
           </p>
         </div>
         <Film className="hero__film" aria-label={`播放${heroProject.title}作品`} {...action}>
-          <img ref={coverRef} src={cover} alt={`${heroProject.title}作品封面`} />
+          <img ref={coverRef} src={cover} loading="lazy" alt={`${heroProject.title}作品封面`} />
           <span className="hero__play" aria-hidden="true"><Play weight="fill" /></span>
         </Film>
       </div>

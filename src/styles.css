@@ -211,6 +211,33 @@ video {
   cursor: pointer;
 }
 
+.hero__film img:not([src]),
+.media-card__poster:not([src]),
+.experience-stage__media img:not([src]) {
+  visibility: hidden;
+}
+
+.hero__film:has(img:not([src]))::before,
+.media-card__visual:has(img:not([src]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, #273847, #365569, #273847);
+  background-size: 200% 100%;
+  animation: cover-loading 2s ease-in-out infinite alternate;
+}
+
+@keyframes cover-loading {
+  to { background-position: 100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__film:has(img:not([src]))::before,
+  .media-card__visual:has(img:not([src]))::before {
+    animation: none;
+  }
+}
+
 .hero__film img {
   width: 100%;
   height: 100%;

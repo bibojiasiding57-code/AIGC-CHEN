@@ -23,9 +23,9 @@ export function createCoverQueue() {
     const timeout = setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 20000);
+    }, 60000);
     try {
-      const response = await fetch(item.url, { signal: controller.signal, priority: "low" });
+      const response = await fetch(item.url, { signal: controller.signal, priority: "auto" });
       if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) {
         await response.body?.cancel();
         throw new Error("Cover unavailable");
