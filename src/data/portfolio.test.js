@@ -11,9 +11,9 @@ describe("Portfolio navigation", () => {
 });
 
 describe("Works project data", () => {
-  it("keeps Saber first with the existing source and poster", () => {
+  it("keeps Saber in position 18 with the existing source and poster", () => {
     expect(projects).toHaveLength(24);
-    expect(projects[0]).toMatchObject({
+    expect(projects[17]).toMatchObject({
       id: "test-success",
       title: "saber拟人化",
       orientation: "landscape",
@@ -28,7 +28,7 @@ describe("Works project data", () => {
     for (const key of ["id", "title", "poster", "src"]) {
       expect(new Set(projects.map((project) => project[key])).size).toBe(projects.length);
     }
-    for (const project of projects.slice(1)) {
+    for (const project of projects) {
       expect(project.src).toBe(`/videos/${project.id}.mp4`);
       expect(project.poster).toBe(`/media/works/posters/${project.id}.webp`);
       expect(project.title).not.toMatch(/\.mp4|reel-\d+/i);

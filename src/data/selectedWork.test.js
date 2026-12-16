@@ -16,8 +16,14 @@ describe("Selected films", () => {
     expect(wide.projects).toHaveLength(19);
     expect(tall.projects).toEqual(projects.filter((item) => item.orientation === "portrait"));
     expect(wide.projects).toEqual(projects.filter((item) => item.orientation === "landscape"));
-    expect(new Set(tall.projects.map(({ id }) => id))).toEqual(
-      new Set(["reel-04", "reel-09", "reel-16", "reel-20", "reel-21"]),
-    );
+    expect(wide.projects.map(({ title }) => title)).toEqual([
+      "扇底一羽光", "一池夏，一叶秋", "一伞入青冥", "红袖扫千山", "蝶宿朱门",
+      "指尖小剧场", "午夜跳色", "红盔下的晴天", "白昼失真", "鱼群游过黄昏",
+      "长廊起风时", "衔一茎夏天", "杯底的霓虹", "万花筒的眼睛", "一线寒潮",
+      "玫瑰园的黄昏", "烛光之外的来客", "saber拟人化", "晚餐变奏曲",
+    ]);
+    expect(tall.projects.map(({ title }) => title)).toEqual([
+      "半面入戏", "寸光起势", "珠翠惊梦", "薄荷节拍", "晚安以前",
+    ]);
   });
 });

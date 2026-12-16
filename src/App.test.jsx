@@ -87,7 +87,8 @@ describe("AIGC-CHEN portfolio", () => {
         projects.filter((project) => project.orientation === orientation).map(({ id }) => id),
       );
     });
-    expect(groups[0].querySelector(".media-card")).toHaveAttribute("data-project-id", "test-success");
+    expect(groups[0].querySelector(".media-card")).toHaveAttribute("data-project-id", "reel-07");
+    expect(groups[0].querySelectorAll(".media-card")[17]).toHaveAttribute("data-project-id", "test-success");
   });
 
   it("places selected works directly after the hero and scrolls to both navigation targets", () => {
@@ -205,7 +206,7 @@ describe("AIGC-CHEN portfolio", () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
     const { container } = render(<App />);
-    const card = container.querySelector(".project-grid > .media-card");
+    const card = container.querySelector('.project-grid > [data-project-id="test-success"]');
     const visual = card.querySelector(".media-card__visual");
     const video = card.querySelector("video");
 
@@ -234,7 +235,7 @@ describe("AIGC-CHEN portfolio", () => {
     const { container } = render(<App />);
 
     fireEvent.doubleClick(container.querySelector(".project-grid .media-card__visual"));
-    expect(screen.getByRole("dialog", { name: "saber拟人化 大尺寸播放器" })).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "扇底一羽光 大尺寸播放器" })).toBeVisible();
   });
 
   it("preserves the animated hero title semantics", () => {
