@@ -1,0 +1,61 @@
+import React from "react";
+import { Play, Sparkle } from "@phosphor-icons/react";
+import { heroProject } from "../data/portfolio";
+
+// Render the same cover as a native film link until the interactive player is ready.
+export default function Hero({ onOpen, AnimatedTitle }) {
+  const Film = onOpen ? "button" : "a";
+  const action = onOpen
+    ? { type: "button", onClick: () => onOpen(heroProject) }
+    : { href: heroProject.src };
+
+  return (
+    <section className="hero" aria-labelledby="hero-title">
+      <div className="hero__brandbar">
+        <a href="#top" className="hero__logo" aria-label="AIGC-CHEN 首页">
+          AIGC-CHEN
+        </a>
+        <span>PORTFOLIO / 2026</span>
+      </div>
+
+      <div className="hero__layout">
+        <div className="hero__content">
+          <p className="hero__kicker">
+            <Sparkle weight="fill" aria-hidden="true" />
+            <span>AIGC编导 · 全流程视频制作 / AIGC DIRECTOR &amp; END-TO-END VIDEO</span>
+          </p>
+          {AnimatedTitle ? (
+            <AnimatedTitle
+              id="hero-title"
+              aria-label="AIGC-CHEN"
+              tag="h1"
+              className="hero__title"
+              text="AIGC-CHEN"
+              splitType="chars"
+              delay={38}
+              duration={0.85}
+              ease="power3.out"
+              from={{ opacity: 0, y: "0.42em" }}
+              to={{ opacity: 1, y: 0 }}
+              threshold={0.1}
+              rootMargin="-100px"
+              textAlign="left"
+            />
+          ) : (
+            <h1 id="hero-title" className="hero__title">AIGC-CHEN</h1>
+          )}
+          <p className="hero__intro">
+            从选题、剧本、分镜到AI生成与成片，一个人完成一支片的完整创作
+          </p>
+          <p className="hero__english">
+            From concept &amp; script to AI production &amp; final cut — fully self-directed.
+          </p>
+        </div>
+        <Film className="hero__film" aria-label={`播放${heroProject.title}作品`} {...action}>
+          <img src={heroProject.poster} alt={`${heroProject.title}作品封面`} fetchPriority="high" />
+          <span className="hero__play" aria-hidden="true"><Play weight="fill" /></span>
+        </Film>
+      </div>
+    </section>
+  );
+}

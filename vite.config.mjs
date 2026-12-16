@@ -4,17 +4,25 @@ import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { projects } from "./src/data/portfolio.js";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import StaticPortfolio from "./src/StaticPortfolio.jsx";
 
 // Keep the original footage on disk, but deploy only media used by the portfolio.
 const portfolioAssets = {
   name: "portfolio-assets",
   apply: "build",
+  transformIndexHtml(html) {
+    const initialPage = renderToStaticMarkup(createElement(StaticPortfolio));
+    return html.replace('<div id="root"></div>', () => `<div id="root">${initialPage}</div>`);
+  },
   writeBundle({ dir }) {
     const publicDir = fileURLToPath(new URL("./public/", import.meta.url));
     const files = [
       "/favicon.svg",
       "/media/fashion-editorial.jpg",
       "/media/cyber-editorial.jpg",
+      "/media/works/posters/reel-07.webp",
       ...projects.flatMap(({ src, poster }) => [src, poster]),
     ];
     for (const file of files) {

@@ -1,11 +1,16 @@
+import { useRef } from "react";
 import { ArrowUpRight, Play } from "@phosphor-icons/react";
+import useNearViewport from "../hooks/useNearViewport";
 import DirectorNote from "./DirectorNote";
 
 export default function MediaCard({ project, featured = false, onOpen, statement }) {
   const openProject = () => onOpen?.(project);
+  const cardRef = useRef(null);
+  const nearViewport = useNearViewport(cardRef, 480);
 
   return (
     <article
+      ref={cardRef}
       className={`media-card media-card--${project.tone}${featured ? " media-card--featured" : ""}`}
       data-reveal
       data-project-id={project.id}
@@ -23,7 +28,7 @@ export default function MediaCard({ project, featured = false, onOpen, statement
       >
         <video
           className="media-card__poster"
-          poster={project.poster}
+          poster={nearViewport ? project.poster : undefined}
           preload="none"
           muted
           loop

@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MediaCard from "./MediaCard";
 import { VideoBandwidthProvider } from "../video/VideoBandwidthContext";
@@ -37,7 +37,25 @@ describe("MediaCard bandwidth ownership", () => {
     load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("defers a distant poster but never loads its video on scroll", () => {
+    let notify;
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback) { notify = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    const { container } = renderCards(<MediaCard project={project} />);
+    const video = container.querySelector("video");
+    expect(video).not.toHaveAttribute("poster");
+    act(() => notify([{ isIntersecting: true }]));
+    expect(video).toHaveAttribute("poster", project.poster);
+    expect(video).not.toHaveAttribute("src");
+  });
 
   it("renders a poster-only video container without mounting a work video source", () => {
     const { container } = renderCards(<MediaCard project={project} />);

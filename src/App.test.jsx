@@ -124,7 +124,7 @@ describe("AIGC-CHEN portfolio", () => {
     const { container } = render(<App />);
     expect(container.querySelector(".hero video")).toBeNull();
     const hero = within(container.querySelector(".hero"));
-    expect(hero.getByAltText("戏中人作品封面")).toHaveAttribute("src", "/media/works/posters/reel-07.webp");
+    expect(hero.getByAltText("戏中人作品封面")).toHaveAttribute("src", "/media/works/posters/reel-07-preview.webp");
     fireEvent.click(hero.getByRole("button", { name: "播放戏中人作品" }));
     expect(screen.getByRole("dialog", { name: "戏中人 大尺寸播放器" })).toBeVisible();
     expect(screen.getByLabelText("戏中人 大尺寸视频")).toHaveAttribute("src", "/videos/reel-07.mp4");
@@ -244,6 +244,35 @@ describe("AIGC-CHEN portfolio", () => {
     const heading = screen.getByRole("heading", { level: 1, name: "AIGC-CHEN" });
     expect(heading).toHaveAttribute("id", "hero-title");
     expect(heading).toHaveClass("hero__title", "split-parent");
+  });
+
+  it("loads the video and laser only once when the experience approaches the viewport", async () => {
+    installExperienceMatchMedia({ desktop: true, motion: true });
+    let stageObserver;
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback, options) {
+        this.callback = callback;
+        this.options = options;
+      }
+      observe(target) {
+        if (target.classList.contains("experience-stage")) stageObserver = this;
+      }
+      disconnect = vi.fn();
+    });
+    render(<App />);
+    const stage = screen.getByTestId("experience-stage");
+    expect(stageObserver.options.rootMargin).toBe("800px 0px");
+    const intersect = (isIntersecting) => act(() => stageObserver.callback([{ target: stage, isIntersecting }]));
+    intersect(false);
+    expect(stage.querySelector("video")).toBeNull();
+    expect(stage.querySelector(".experience-stage__laser")).toBeNull();
+    intersect(true);
+    const video = within(stage).getByLabelText("EX saber！动态影像");
+    const laser = await within(stage).findByTestId("laser-flow");
+    expect(stageObserver.disconnect).toHaveBeenCalledOnce();
+    intersect(false);
+    expect(stage.querySelector("video")).toBe(video);
+    expect(within(stage).getByTestId("laser-flow")).toBe(laser);
   });
 
   it("loads LaserFlow on desktop when motion is allowed", async () => {

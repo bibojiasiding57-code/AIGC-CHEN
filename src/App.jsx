@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Play, Sparkle } from "@phosphor-icons/react";
+import Hero from "./components/Hero";
 import MediaCard from "./components/MediaCard";
 import ClickSpark from "./components/ClickSpark";
 import ExperienceVideo from "./components/ExperienceVideo";
@@ -11,10 +11,11 @@ import { VideoBandwidthProvider } from "./video/VideoBandwidthContext";
 import { navItems, projects } from "./data/portfolio";
 import { workGroups } from "./data/selectedWork";
 import useLaserFlowEnabled from "./hooks/useLaserFlowEnabled";
+import useNearViewport from "./hooks/useNearViewport";
 import { getSectionId } from "./utils/ui";
 
-const LaserFlow = lazy(() => import("./components/LaserFlow"));
-const heroProject = projects.find(({ id }) => id === "reel-07");
+// The optional effect must not take down the portfolio if its chunk fails to load.
+const LaserFlow = lazy(() => import("./components/LaserFlow").catch(() => ({ default: () => null })));
 const experienceProject = projects.find(({ id }) => id === "test-success");
 
 const moods = [
@@ -28,6 +29,7 @@ function AppContent() {
   const [selectedProject, setSelectedProject] = useState(null);
   const laserFlowEnabled = useLaserFlowEnabled();
   const experienceRef = useRef(null);
+  const experienceReady = useNearViewport(experienceRef);
   const experienceRafRef = useRef(null);
   const pendingPointerRef = useRef(null);
   const singleFilm = projects.length === 1;
@@ -146,55 +148,7 @@ function AppContent() {
           ))}
         </div>
       </nav>
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero__brandbar">
-          <a href="#top" className="hero__logo" aria-label="AIGC-CHEN 首页">
-            AIGC-CHEN
-          </a>
-          <span>PORTFOLIO / 2026</span>
-        </div>
-
-        <div className="hero__layout">
-        <div className="hero__content">
-          <p className="hero__kicker">
-            <Sparkle weight="fill" aria-hidden="true" />
-            <span>AIGC编导 · 全流程视频制作 / AIGC DIRECTOR &amp; END-TO-END VIDEO</span>
-          </p>
-          <SplitText
-            id="hero-title"
-            aria-label="AIGC-CHEN"
-            tag="h1"
-            className="hero__title"
-            text="AIGC-CHEN"
-            splitType="chars"
-            delay={38}
-            duration={0.85}
-            ease="power3.out"
-            from={{ opacity: 0, y: "0.42em" }}
-            to={{ opacity: 1, y: 0 }}
-            threshold={0.1}
-            rootMargin="-100px"
-            textAlign="left"
-          />
-          <p className="hero__intro">
-            从选题、剧本、分镜到AI生成与成片，一个人完成一支片的完整创作
-          </p>
-          <p className="hero__english">
-            From concept &amp; script to AI production &amp; final cut — fully self-directed.
-          </p>
-        </div>
-        <button
-          className="hero__film"
-          type="button"
-          aria-label={`播放${heroProject.title}作品`}
-          onClick={() => setSelectedProject(heroProject)}
-        >
-          <img src={heroProject.poster} alt={`${heroProject.title}作品封面`} fetchPriority="high" />
-          <span className="hero__play" aria-hidden="true"><Play weight="fill" /></span>
-        </button>
-        </div>
-
-      </section>
+      <Hero onOpen={setSelectedProject} AnimatedTitle={SplitText} />
 
       <div className="category-line" aria-hidden="true">
         <span>DESIGN PROJECT</span>
@@ -264,7 +218,7 @@ function AppContent() {
             if (event.pointerType === "touch") clearExperienceReveal();
           }}
         >
-          {laserFlowEnabled ? (
+          {experienceReady && laserFlowEnabled ? (
             <Suspense fallback={null}>
               <div className="experience-stage__laser" aria-hidden="true">
                 <LaserFlow pointerTargetRef={experienceRef} color="#F6A04D" dpr={1.5} />
@@ -284,12 +238,14 @@ function AppContent() {
               alt="赛博角色编辑视觉"
               loading="lazy"
             />
-            <ExperienceVideo
-              className="experience-media experience-media--video"
-              src={experienceProject.src}
-              poster={experienceProject.poster}
-              ariaLabel={`${experienceProject.title}动态影像`}
-            />
+            {experienceReady && (
+              <ExperienceVideo
+                className="experience-media experience-media--video"
+                src={experienceProject.src}
+                poster={experienceProject.poster}
+                ariaLabel={`${experienceProject.title}动态影像`}
+              />
+            )}
           </div>
           <div className="experience-stage__copy">
             <p>LIVE VISUAL FIELD</p>

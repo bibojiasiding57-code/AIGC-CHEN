@@ -282,6 +282,39 @@ video {
 }
 
 
+.film-index {
+  margin-top: 24px;
+  padding: clamp(18px, 3vw, 40px);
+  background: var(--cream);
+  border-radius: var(--radius-card);
+  scroll-margin-top: 100px;
+}
+
+.film-index h2 {
+  margin: 0 0 16px;
+}
+
+.film-index ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 0 32px;
+  margin: 0;
+  padding-left: 1.6em;
+}
+
+.film-index a {
+  display: block;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+
+.film-index a:hover {
+  color: var(--teal-dark);
+  text-decoration: underline;
+}
+
 .category-line {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

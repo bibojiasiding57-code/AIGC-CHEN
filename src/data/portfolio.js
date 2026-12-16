@@ -59,6 +59,8 @@ export const projects = [
   year: "2026",
   type: "video",
   src: resolveVideoSrc(`/videos/${id}.mp4`),
-  poster: `/media/works/posters/${id}.webp`,
+  poster: `/media/works/posters/${id === "reel-07" ? "reel-07-preview" : id}.webp`,
   tone: "red",
 }));
+
+export const heroProject = projects.find(({ id }) => id === "reel-07");

@@ -30,7 +30,8 @@ describe("Works project data", () => {
     }
     for (const project of projects) {
       expect(project.src).toBe(`/videos/${project.id}.mp4`);
-      expect(project.poster).toBe(`/media/works/posters/${project.id}.webp`);
+      const file = project.id === "reel-07" ? "reel-07-preview" : project.id;
+      expect(project.poster).toBe(`/media/works/posters/${file}.webp`);
       expect(project.title).not.toMatch(/\.mp4|reel-\d+/i);
     }
   });
