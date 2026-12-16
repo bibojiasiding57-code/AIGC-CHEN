@@ -139,13 +139,15 @@ describe("AIGC-CHEN portfolio", () => {
     ]);
   });
 
-  it("binds the test-success experience video and preserves the right magazine cards", () => {
+  it("uses the Saber poster in the experience and preserves the right magazine cards", () => {
     render(<App />);
 
-    const video = screen.getByLabelText("EX saber！动态影像");
-    expect(video).toHaveAttribute("src", "/videos/test-success.mp4");
-    expect(video).toHaveAttribute("poster", "/media/works/posters/test-success.webp");
-    expect(video).toHaveAttribute("preload", "metadata");
+    const stage = screen.getByTestId("experience-stage");
+    const poster = within(stage).getByAltText("EX saber！作品封面");
+    expect(poster).toHaveAttribute("src", "/media/works/posters/test-success.webp");
+    expect(poster).toHaveAttribute("loading", "lazy");
+    expect(poster.parentElement).toHaveAttribute("data-reveal-media");
+    expect(stage.querySelector("video")).toBeNull();
 
     expect(screen.getByAltText("红黑时尚编辑视觉")).toHaveAttribute(
       "src",
@@ -246,8 +248,13 @@ describe("AIGC-CHEN portfolio", () => {
     expect(heading).toHaveClass("hero__title", "split-parent");
   });
 
-  it("loads the video and laser only once when the experience approaches the viewport", async () => {
+  it("defers nearby experience images and the laser until the open film is closed", async () => {
     installExperienceMatchMedia({ desktop: true, motion: true });
+    HTMLDialogElement.prototype.showModal = vi.fn(function () { this.open = true; });
+    HTMLDialogElement.prototype.close = vi.fn(function () {
+      this.open = false;
+      this.dispatchEvent(new Event("close"));
+    });
     let stageObserver;
     vi.stubGlobal("IntersectionObserver", class {
       constructor(callback, options) {
@@ -261,17 +268,22 @@ describe("AIGC-CHEN portfolio", () => {
     });
     render(<App />);
     const stage = screen.getByTestId("experience-stage");
-    expect(stageObserver.options.rootMargin).toBe("800px 0px");
+    expect(stageObserver.options.rootMargin).toBe("240px 0px");
     const intersect = (isIntersecting) => act(() => stageObserver.callback([{ target: stage, isIntersecting }]));
     intersect(false);
-    expect(stage.querySelector("video")).toBeNull();
+    expect(stage.querySelector("img")).toBeNull();
     expect(stage.querySelector(".experience-stage__laser")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "播放戏中人作品" }));
     intersect(true);
-    const video = within(stage).getByLabelText("EX saber！动态影像");
+    expect(screen.getByLabelText("戏中人 大尺寸视频")).toHaveAttribute("src", "/videos/reel-07.mp4");
+    expect(stage.querySelector("img")).toBeNull();
+    expect(stage.querySelector(".experience-stage__laser")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "关闭大尺寸播放器" }));
+    const poster = within(stage).getByAltText("EX saber！作品封面");
     const laser = await within(stage).findByTestId("laser-flow");
     expect(stageObserver.disconnect).toHaveBeenCalledOnce();
     intersect(false);
-    expect(stage.querySelector("video")).toBe(video);
+    expect(within(stage).getByAltText("EX saber！作品封面")).toBe(poster);
     expect(within(stage).getByTestId("laser-flow")).toBe(laser);
   });
 
@@ -373,9 +385,10 @@ describe("AIGC-CHEN portfolio", () => {
     expect(media[0].style.getPropertyValue("--reveal-x")).toBe("-9999px");
   });
 
-  it("keeps one video instance inside the interactive media layer", () => {
-    render(<App />);
+  it("keeps all three interactive layers static with no background video requests", () => {
+    const { container } = render(<App />);
     const stage = screen.getByTestId("experience-stage");
-    expect(stage.querySelectorAll(".experience-stage__media video")).toHaveLength(1);
+    expect(stage.querySelectorAll(".experience-stage__media img")).toHaveLength(3);
+    expect(container.querySelector("video[src], video source[src]")).toBeNull();
   });
 });

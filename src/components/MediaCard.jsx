@@ -6,7 +6,7 @@ import DirectorNote from "./DirectorNote";
 export default function MediaCard({ project, featured = false, onOpen, statement }) {
   const openProject = () => onOpen?.(project);
   const cardRef = useRef(null);
-  const nearViewport = useNearViewport(cardRef, 480);
+  const nearViewport = useNearViewport(cardRef, 160);
 
   return (
     <article

@@ -1,7 +1,6 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MediaCard from "./MediaCard";
-import { VideoBandwidthProvider } from "../video/VideoBandwidthContext";
 
 const project = {
   id: "avatr-ad",
@@ -22,9 +21,6 @@ const secondProject = {
   poster: "/media/works/posters/pv.webp",
 };
 
-function renderCards(children) {
-  return render(<VideoBandwidthProvider>{children}</VideoBandwidthProvider>);
-}
 
 describe("MediaCard bandwidth ownership", () => {
   let play;
@@ -49,7 +45,7 @@ describe("MediaCard bandwidth ownership", () => {
       observe() {}
       disconnect() {}
     });
-    const { container } = renderCards(<MediaCard project={project} />);
+    const { container } = render(<MediaCard project={project} />);
     const video = container.querySelector("video");
     expect(video).not.toHaveAttribute("poster");
     act(() => notify([{ isIntersecting: true }]));
@@ -58,7 +54,7 @@ describe("MediaCard bandwidth ownership", () => {
   });
 
   it("renders a poster-only video container without mounting a work video source", () => {
-    const { container } = renderCards(<MediaCard project={project} />);
+    const { container } = render(<MediaCard project={project} />);
     const visual = container.querySelector(".media-card__visual");
     const posterVideo = container.querySelector("video.media-card__poster");
 
@@ -71,7 +67,7 @@ describe("MediaCard bandwidth ownership", () => {
   });
 
   it("uses the poster while disconnected and removes custom loading overlays", () => {
-    const { container } = renderCards(<MediaCard project={project} />);
+    const { container } = render(<MediaCard project={project} />);
     const poster = container.querySelector("video.media-card__poster");
 
     expect(poster).toHaveAttribute("poster", project.poster);
@@ -80,7 +76,7 @@ describe("MediaCard bandwidth ownership", () => {
 
   it("opens the project from double click and the play button", () => {
     const onOpen = vi.fn();
-    const { container } = renderCards(<MediaCard project={project} onOpen={onOpen} />);
+    const { container } = render(<MediaCard project={project} onOpen={onOpen} />);
 
     fireEvent.doubleClick(container.querySelector(".media-card__visual"));
     expect(onOpen).toHaveBeenCalledWith(project);

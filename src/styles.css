@@ -827,6 +827,31 @@ video {
   border-radius: 18px;
 }
 
+.works-dialog__buffer {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  background: rgba(4, 12, 18, 0.8);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--cream);
+}
+
+.works-dialog__buffer button {
+  padding: 7px 10px;
+  color: var(--ink);
+  background: var(--orange);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
 .works-dialog[data-orientation="portrait"] {
   width: min(100vw - 20px, 56.25dvh - 50px);
   min-width: min(300px, 100vw - 20px);

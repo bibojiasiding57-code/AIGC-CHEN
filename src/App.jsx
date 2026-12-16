@@ -2,12 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import Hero from "./components/Hero";
 import MediaCard from "./components/MediaCard";
 import ClickSpark from "./components/ClickSpark";
-import ExperienceVideo from "./components/ExperienceVideo";
 import RevealMedia from "./components/RevealMedia";
 import SectionHeading from "./components/SectionHeading";
 import SplitText from "./components/SplitText";
 import WorksVideoDialog from "./components/WorksVideoDialog";
-import { VideoBandwidthProvider } from "./video/VideoBandwidthContext";
 import { navItems, projects } from "./data/portfolio";
 import { workGroups } from "./data/selectedWork";
 import useLaserFlowEnabled from "./hooks/useLaserFlowEnabled";
@@ -24,15 +22,21 @@ const moods = [
   { id: "pulse", label: "脉冲", caption: "Pulse / Electric" },
 ];
 
-function AppContent() {
+export default function App() {
   const [mood, setMood] = useState("immersive");
   const [selectedProject, setSelectedProject] = useState(null);
   const laserFlowEnabled = useLaserFlowEnabled();
   const experienceRef = useRef(null);
-  const experienceReady = useNearViewport(experienceRef);
+  const nearExperience = useNearViewport(experienceRef, 240);
+  const [experienceReady, setExperienceReady] = useState(false);
   const experienceRafRef = useRef(null);
   const pendingPointerRef = useRef(null);
   const singleFilm = projects.length === 1;
+
+  // Defer the first load during playback, then keep the existing media layers mounted.
+  useEffect(() => {
+    if (nearExperience && !selectedProject) setExperienceReady(true);
+  }, [nearExperience, selectedProject]);
 
   useEffect(() => {
     const sectionId = getSectionId(window.location.hash);
@@ -225,28 +229,28 @@ function AppContent() {
               </div>
             </Suspense>
           ) : null}
-          <div className="experience-stage__media">
-            <RevealMedia
-              className="experience-media experience-media--fashion"
-              src="/media/fashion-editorial.jpg"
-              alt="红黑时尚编辑视觉"
-              loading="lazy"
-            />
-            <RevealMedia
-              className="experience-media experience-media--cyber"
-              src="/media/cyber-editorial.jpg"
-              alt="赛博角色编辑视觉"
-              loading="lazy"
-            />
-            {experienceReady && (
-              <ExperienceVideo
-                className="experience-media experience-media--video"
-                src={experienceProject.src}
-                poster={experienceProject.poster}
-                ariaLabel={`${experienceProject.title}动态影像`}
+          {experienceReady && (
+            <div className="experience-stage__media">
+              <RevealMedia
+                className="experience-media experience-media--fashion"
+                src="/media/fashion-editorial.jpg"
+                alt="红黑时尚编辑视觉"
+                loading="lazy"
               />
-            )}
-          </div>
+              <RevealMedia
+                className="experience-media experience-media--cyber"
+                src="/media/cyber-editorial.jpg"
+                alt="赛博角色编辑视觉"
+                loading="lazy"
+              />
+              <RevealMedia
+                className="experience-media experience-media--video"
+                src={experienceProject.poster}
+                alt={`${experienceProject.title}作品封面`}
+                loading="lazy"
+              />
+            </div>
+          )}
           <div className="experience-stage__copy">
             <p>LIVE VISUAL FIELD</p>
             <h3>MOVE THE LIGHT.<br />CHANGE THE FEELING.</h3>
@@ -275,13 +279,5 @@ function AppContent() {
       </footer>
     </main>
     </ClickSpark>
-  );
-}
-
-export default function App() {
-  return (
-    <VideoBandwidthProvider>
-      <AppContent />
-    </VideoBandwidthProvider>
   );
 }

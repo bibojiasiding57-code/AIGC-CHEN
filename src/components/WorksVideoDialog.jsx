@@ -1,26 +1,13 @@
 import { useEffect, useRef } from "react";
 import { X } from "@phosphor-icons/react";
-import {
-  useVideoBandwidthController,
-  useVideoBandwidthRegistration,
-} from "../video/VideoBandwidthContext";
+import usePlaybackBuffer from "../hooks/usePlaybackBuffer";
 
 export default function WorksVideoDialog({ project, onClose }) {
   const dialogRef = useRef(null);
   const videoRef = useRef(null);
-  const bandwidth = useVideoBandwidthController();
-  const { activateModal, releaseModal } = bandwidth;
-  const ownerId = `modal:${project?.id ?? "empty"}`;
-
-  useVideoBandwidthRegistration({
-    id: ownerId,
-    group: "modal",
-    src: project?.src,
-    mediaRef: videoRef,
-  });
+  const { status, resume } = usePlaybackBuffer(videoRef, project?.src);
 
   const requestClose = () => {
-    releaseModal(ownerId);
     const dialog = dialogRef.current;
     if (dialog?.open) dialog.close();
     else onClose?.();
@@ -35,12 +22,8 @@ export default function WorksVideoDialog({ project, onClose }) {
       return undefined;
     }
 
-    activateModal(ownerId);
     if (!dialog.open) dialog.showModal();
-    videoRef.current?.play()?.catch?.(() => {});
-
-    return () => releaseModal(ownerId);
-  }, [activateModal, ownerId, project, releaseModal]);
+  }, [project]);
 
   return (
     <dialog
@@ -49,7 +32,12 @@ export default function WorksVideoDialog({ project, onClose }) {
       data-orientation={project?.orientation}
       aria-label={project ? `${project.title} 大尺寸播放器` : "作品大尺寸播放器"}
       onClose={() => {
-        releaseModal(ownerId);
+        const video = videoRef.current;
+        if (video?.hasAttribute("src")) {
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+        }
         onClose?.();
       }}
       onClick={(event) => {
@@ -69,7 +57,9 @@ export default function WorksVideoDialog({ project, onClose }) {
           </div>
           <div className="works-dialog__media">
             <video
+              key={project.id}
               ref={videoRef}
+              src={project.src}
               className="works-dialog__video"
               poster={project.poster}
               controls={true}
@@ -81,6 +71,12 @@ export default function WorksVideoDialog({ project, onClose }) {
               preload="auto"
               aria-label={`${project.title} 大尺寸视频`}
             />
+            {status && (
+              <div className="works-dialog__buffer">
+                <span role="status">{status.message}</span>
+                {status.action && <button type="button" onClick={resume}>{status.action}</button>}
+              </div>
+            )}
           </div>
         </div>
       ) : null}
