@@ -1,12 +1,12 @@
 import { useRef } from "react";
 import { ArrowUpRight, Play } from "@phosphor-icons/react";
-import useNearViewport from "../hooks/useNearViewport";
+import useCover from "../hooks/useCover";
 import DirectorNote from "./DirectorNote";
 
 export default function MediaCard({ project, featured = false, onOpen, statement }) {
   const openProject = () => onOpen?.(project);
   const cardRef = useRef(null);
-  const nearViewport = useNearViewport(cardRef, 160);
+  const cover = useCover(project.id, cardRef);
 
   return (
     <article
@@ -26,16 +26,7 @@ export default function MediaCard({ project, featured = false, onOpen, statement
         onClick={openProject}
         onDoubleClick={openProject}
       >
-        <video
-          className="media-card__poster"
-          poster={nearViewport ? project.poster : undefined}
-          preload="none"
-          muted
-          loop
-          playsInline
-          webkit-playsinline="true"
-          aria-label={`${project.title} 项目封面`}
-        />
+        <img className="media-card__poster" src={cover} alt={`${project.title} 项目封面`} decoding="async" />
         {project.type === "video" ? (
           <button
             className="media-card__play"

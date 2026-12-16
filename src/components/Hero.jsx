@@ -1,9 +1,12 @@
-import React from "react";
+import React, { useRef } from "react";
+import useCover from "../hooks/useCover";
 import { Play, Sparkle } from "@phosphor-icons/react";
 import { heroProject } from "../data/portfolio";
 
 // Render the same cover as a native film link until the interactive player is ready.
 export default function Hero({ onOpen, AnimatedTitle }) {
+  const coverRef = useRef(null);
+  const cover = useCover(heroProject.id, coverRef);
   const Film = onOpen ? "button" : "a";
   const action = onOpen
     ? { type: "button", onClick: () => onOpen(heroProject) }
@@ -52,7 +55,7 @@ export default function Hero({ onOpen, AnimatedTitle }) {
           </p>
         </div>
         <Film className="hero__film" aria-label={`播放${heroProject.title}作品`} {...action}>
-          <img src={heroProject.poster} alt={`${heroProject.title}作品封面`} fetchPriority="high" />
+          <img ref={coverRef} src={cover} alt={`${heroProject.title}作品封面`} />
           <span className="hero__play" aria-hidden="true"><Play weight="fill" /></span>
         </Film>
       </div>

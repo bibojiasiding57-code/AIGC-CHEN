@@ -1,26 +1,14 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CoverContext } from "../hooks/useCover";
+import covers from "../data/covers.json";
 import MediaCard from "./MediaCard";
 
 const project = {
-  id: "avatr-ad",
-  title: "Avatr Ad",
-  category: "AI FILM / AUTOMOTIVE",
-  year: "2026",
-  type: "video",
-  src: "/videos/avatr-ad.mp4",
-  poster: "/media/works/posters/avatr-ad.webp",
-  tone: "amber",
+  id: "reel-19", title: "缘字诀", category: "AIGC / PERIOD", year: "2026",
+  type: "video", src: "/videos/reel-19.mp4", poster: "/media/works/posters/reel-19.webp", tone: "amber",
 };
-
-const secondProject = {
-  ...project,
-  id: "pv",
-  title: "PV",
-  src: "/videos/pv.mp4",
-  poster: "/media/works/posters/pv.webp",
-};
-
+const cover = covers[project.id];
 
 describe("MediaCard bandwidth ownership", () => {
   let play;
@@ -45,33 +33,31 @@ describe("MediaCard bandwidth ownership", () => {
       observe() {}
       disconnect() {}
     });
-    const { container } = render(<MediaCard project={project} />);
-    const video = container.querySelector("video");
-    expect(video).not.toHaveAttribute("poster");
+    const stop = vi.fn();
+    const queue = { get: vi.fn(), watch: vi.fn(() => stop) };
+    const { container } = render(
+      <CoverContext.Provider value={queue}><MediaCard project={project} /></CoverContext.Provider>,
+    );
+    const poster = container.querySelector(".media-card__poster");
+    expect(poster).toHaveAttribute("src", cover.preview);
+    expect(queue.watch).not.toHaveBeenCalled();
     act(() => notify([{ isIntersecting: true }]));
-    expect(video).toHaveAttribute("poster", project.poster);
-    expect(video).not.toHaveAttribute("src");
+    expect(queue.watch).toHaveBeenCalledWith(cover.src, expect.any(Function));
+    act(() => queue.watch.mock.calls[0][1]("blob:downloaded"));
+    expect(poster).toHaveAttribute("src", "blob:downloaded");
+    act(() => notify([{ isIntersecting: false }]));
+    expect(stop).toHaveBeenCalledOnce();
+    expect(container.querySelector("video")).toBeNull();
   });
 
-  it("renders a poster-only video container without mounting a work video source", () => {
+  it("displays the inline image without starting another request on hover", () => {
     const { container } = render(<MediaCard project={project} />);
     const visual = container.querySelector(".media-card__visual");
-    const posterVideo = container.querySelector("video.media-card__poster");
-
     expect(visual).toHaveAttribute("data-video-src", project.src);
-    expect(posterVideo).toHaveAttribute("poster", project.poster);
-    expect(posterVideo).toHaveAttribute("preload", "none");
-    expect(posterVideo).not.toHaveAttribute("src");
+    expect(visual.querySelector("img")).toHaveAttribute("src", cover.preview);
     fireEvent.pointerEnter(visual);
     expect(play).not.toHaveBeenCalled();
-  });
-
-  it("uses the poster while disconnected and removes custom loading overlays", () => {
-    const { container } = render(<MediaCard project={project} />);
-    const poster = container.querySelector("video.media-card__poster");
-
-    expect(poster).toHaveAttribute("poster", project.poster);
-    expect(container.querySelector(".video-loading")).not.toBeInTheDocument();
+    expect(container.querySelector("video, .video-loading")).toBeNull();
   });
 
   it("opens the project from double click and the play button", () => {

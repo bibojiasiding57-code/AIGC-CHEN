@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import covers from "./src/data/covers.json";
 import { projects } from "./src/data/portfolio.js";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -23,7 +24,7 @@ const portfolioAssets = {
       "/media/fashion-editorial.jpg",
       "/media/cyber-editorial.jpg",
       "/media/works/posters/reel-07.webp",
-      ...projects.flatMap(({ src, poster }) => [src, poster]),
+      ...projects.flatMap(({ id, src, poster }) => [src, poster, covers[id].src]),
     ];
     for (const file of files) {
       const output = join(dir, file);

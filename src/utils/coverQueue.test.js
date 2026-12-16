@@ -1,0 +1,87 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createCoverQueue } from "./coverQueue";
+
+let queue, request, revoke;
+const advance = ms => vi.advanceTimersByTimeAsync(ms);
+const image = () => ({
+  ok: true,
+  headers: new Headers({ "content-type": "image/webp" }),
+  blob: async () => new Blob(["webp"]),
+});
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  queue = createCoverQueue();
+  request = vi.fn().mockImplementation(async () => image());
+  revoke = vi.fn();
+  vi.stubGlobal("fetch", request);
+  vi.stubGlobal("URL", { createObjectURL: () => "blob:cover", revokeObjectURL: revoke });
+});
+
+afterEach(() => {
+  queue.dispose();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it("aborts a partially received cover and defers all other art until close", async () => {
+  request.mockImplementationOnce(async (_, { signal }) => ({
+    ...image(),
+    blob: () => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+  }));
+  const show = vi.fn();
+  queue.watch("a", show);
+  queue.watch("b", show);
+  await advance(500);
+  expect(request).toHaveBeenCalledOnce();
+  queue.pause();
+  expect(request.mock.calls[0][1].signal.aborted).toBe(true);
+  await advance(30000);
+  expect(request).toHaveBeenCalledOnce();
+  expect(show).not.toHaveBeenCalled();
+  queue.resume();
+  await advance(500);
+  expect(request.mock.calls.map(([url]) => url)).toEqual(["a", "a", "b"]);
+  expect(show).toHaveBeenCalledTimes(2);
+});
+
+it("deduplicates shared artwork and reuses the finished blob until unmount", async () => {
+  const first = vi.fn(), second = vi.fn();
+  const leave = queue.watch("a", first);
+  queue.watch("a", second);
+  leave();
+  await advance(300);
+  expect(first).not.toHaveBeenCalled();
+  expect(second).toHaveBeenCalledWith("blob:cover");
+  queue.watch("a", first);
+  expect(first).toHaveBeenCalledWith(queue.get("a"));
+  expect(request).toHaveBeenCalledOnce();
+  queue.dispose();
+  expect(revoke).toHaveBeenCalledOnce();
+});
+
+it("does not resurrect a delayed retry during playback or after scrolling away", async () => {
+  request.mockResolvedValueOnce({ ok: false });
+  const leave = queue.watch("a", vi.fn());
+  await advance(300);
+  queue.pause();
+  await advance(2000);
+  expect(request).toHaveBeenCalledOnce();
+  leave();
+  queue.resume();
+  await advance(2000);
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("limits retries, lets other visible cards through, and recovers when online", async () => {
+  request.mockImplementation(async url => (url === "a" ? { ok: false } : image()));
+  const show = vi.fn();
+  queue.watch("a", show);
+  queue.watch("b", vi.fn());
+  await advance(15000);
+  expect(request.mock.calls.map(([url]) => url)).toEqual(["a", "b", "a", "a"]);
+  request.mockResolvedValueOnce(image());
+  queue.reconnect();
+  await advance(200);
+  expect(show).toHaveBeenCalledWith("blob:cover");
+});

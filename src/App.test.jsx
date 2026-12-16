@@ -1,3 +1,4 @@
+import covers from "./data/covers.json";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -124,7 +125,7 @@ describe("AIGC-CHEN portfolio", () => {
     const { container } = render(<App />);
     expect(container.querySelector(".hero video")).toBeNull();
     const hero = within(container.querySelector(".hero"));
-    expect(hero.getByAltText("戏中人作品封面")).toHaveAttribute("src", "/media/works/posters/reel-07-preview.webp");
+    expect(hero.getByAltText("戏中人作品封面")).toHaveAttribute("src", covers["reel-07"].preview);
     fireEvent.click(hero.getByRole("button", { name: "播放戏中人作品" }));
     expect(screen.getByRole("dialog", { name: "戏中人 大尺寸播放器" })).toBeVisible();
     expect(screen.getByLabelText("戏中人 大尺寸视频")).toHaveAttribute("src", "/videos/reel-07.mp4");
@@ -144,18 +145,18 @@ describe("AIGC-CHEN portfolio", () => {
 
     const stage = screen.getByTestId("experience-stage");
     const poster = within(stage).getByAltText("EX saber！作品封面");
-    expect(poster).toHaveAttribute("src", "/media/works/posters/test-success.webp");
+    expect(poster).toHaveAttribute("src", covers["test-success"].preview);
     expect(poster).toHaveAttribute("loading", "lazy");
     expect(poster.parentElement).toHaveAttribute("data-reveal-media");
     expect(stage.querySelector("video")).toBeNull();
 
     expect(screen.getByAltText("红黑时尚编辑视觉")).toHaveAttribute(
       "src",
-      "/media/fashion-editorial.jpg",
+      covers.fashion.preview,
     );
     expect(screen.getByAltText("赛博角色编辑视觉")).toHaveAttribute(
       "src",
-      "/media/cyber-editorial.jpg",
+      covers.cyber.preview,
     );
   });
 
@@ -168,11 +169,9 @@ describe("AIGC-CHEN portfolio", () => {
     for (const card of cards) {
       const project = projects.find(({ id }) => id === card.dataset.projectId);
       expect(card.querySelector("h3").textContent).toBe(project.title);
-      const poster = card.querySelector("video");
-      expect(poster).toHaveAttribute("poster", project.poster);
-      expect(poster).toHaveAttribute("preload", "none");
-      expect(poster).not.toHaveAttribute("src");
-      expect(poster.querySelector("source[src]")).toBeNull();
+      const poster = card.querySelector("img.media-card__poster");
+      expect(poster).toHaveAttribute("src", covers[project.id].preview);
+      expect(card.querySelector("video, source")).toBeNull();
       expect(card.querySelector(".media-card__visual")).toHaveAttribute("data-video-src", project.src);
     }
   });
@@ -193,7 +192,7 @@ describe("AIGC-CHEN portfolio", () => {
       expect(dialog).toHaveAttribute("data-orientation", orientation);
       const player = dialog.querySelector("video");
       expect(player).toHaveAttribute("src", project.src);
-      expect(player).toHaveAttribute("poster", project.poster);
+      expect(player).toHaveAttribute("poster", covers[project.id].preview);
       expect(player).toHaveAttribute("controls");
       expect(container.querySelectorAll("#works video[src]")).toHaveLength(1);
       fireEvent.click(within(dialog).getByRole("button", { name: "关闭大尺寸播放器" }));
@@ -211,13 +210,12 @@ describe("AIGC-CHEN portfolio", () => {
     const { container } = render(<App />);
     const card = container.querySelector('.project-grid > [data-project-id="test-success"]');
     const visual = card.querySelector(".media-card__visual");
-    const video = card.querySelector("video");
+    const poster = card.querySelector("img.media-card__poster");
 
     expect(card.querySelector("h3").textContent).toBe("EX  saber！");
     expect(visual).toHaveAttribute("data-video-src", "/videos/test-success.mp4");
-    expect(video).not.toHaveAttribute("src");
-    expect(video).toHaveAttribute("preload", "none");
-    expect(video).toHaveAttribute("poster", "/media/works/posters/test-success.webp");
+    expect(card.querySelector("video")).toBeNull();
+    expect(poster).toHaveAttribute("src", covers["test-success"].preview);
     expect(card.querySelector(".media-card__play")).toHaveAccessibleName("大尺寸播放 EX saber！");
 
     fireEvent.click(card.querySelector(".media-card__play"));

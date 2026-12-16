@@ -9,6 +9,8 @@ import WorksVideoDialog from "./components/WorksVideoDialog";
 import { navItems, projects } from "./data/portfolio";
 import { workGroups } from "./data/selectedWork";
 import useLaserFlowEnabled from "./hooks/useLaserFlowEnabled";
+import useCover, { CoverContext, currentCover } from "./hooks/useCover";
+import { createCoverQueue } from "./utils/coverQueue";
 import useNearViewport from "./hooks/useNearViewport";
 import { getSectionId } from "./utils/ui";
 
@@ -22,9 +24,36 @@ const moods = [
   { id: "pulse", label: "脉冲", caption: "Pulse / Electric" },
 ];
 
+function ExperienceImage({ coverId, ...props }) {
+  const ref = useRef(null);
+  const src = useCover(coverId, ref);
+  return <RevealMedia {...props} src={src} mediaRef={ref} />;
+}
+
 export default function App() {
   const [mood, setMood] = useState("immersive");
   const [selectedProject, setSelectedProject] = useState(null);
+  const [covers] = useState(createCoverQueue);
+
+  useEffect(() => {
+    window.addEventListener("online", covers.reconnect);
+    return () => {
+      window.removeEventListener("online", covers.reconnect);
+      covers.dispose();
+    };
+  }, [covers]);
+
+  function openFilm(project) {
+    // Abort the image transfer synchronously, before React mounts the MP4.
+    covers.pause();
+    setSelectedProject({ ...project, poster: currentCover(covers, project.id) });
+  }
+
+  function closeFilm() {
+    setSelectedProject(null);
+    covers.resume();
+  }
+
   const laserFlowEnabled = useLaserFlowEnabled();
   const experienceRef = useRef(null);
   const nearExperience = useNearViewport(experienceRef, 240);
@@ -135,6 +164,7 @@ export default function App() {
   }, [clearExperienceReveal]);
 
   return (
+    <CoverContext.Provider value={covers}>
     <ClickSpark
       sparkColor="#dffbff"
       sparkSize={12}
@@ -152,7 +182,7 @@ export default function App() {
           ))}
         </div>
       </nav>
-      <Hero onOpen={setSelectedProject} AnimatedTitle={SplitText} />
+      <Hero onOpen={openFilm} AnimatedTitle={SplitText} />
 
       <div className="category-line" aria-hidden="true">
         <span>DESIGN PROJECT</span>
@@ -192,13 +222,13 @@ export default function App() {
                   key={project.id}
                   project={project}
                   statement={project.statement}
-                  onOpen={setSelectedProject}
+                  onOpen={openFilm}
                 />
               ))}
             </div>
           </section>
         ))}
-        <WorksVideoDialog project={selectedProject} onClose={() => setSelectedProject(null)} />
+        <WorksVideoDialog project={selectedProject} onClose={closeFilm} />
       </section>
 
       <section className="section section--experience" id="experience" aria-labelledby="experience-title">
@@ -231,21 +261,21 @@ export default function App() {
           ) : null}
           {experienceReady && (
             <div className="experience-stage__media">
-              <RevealMedia
+              <ExperienceImage
                 className="experience-media experience-media--fashion"
-                src="/media/fashion-editorial.jpg"
+                coverId="fashion"
                 alt="红黑时尚编辑视觉"
                 loading="lazy"
               />
-              <RevealMedia
+              <ExperienceImage
                 className="experience-media experience-media--cyber"
-                src="/media/cyber-editorial.jpg"
+                coverId="cyber"
                 alt="赛博角色编辑视觉"
                 loading="lazy"
               />
-              <RevealMedia
+              <ExperienceImage
                 className="experience-media experience-media--video"
-                src={experienceProject.poster}
+                coverId={experienceProject.id}
                 alt={`${experienceProject.title}作品封面`}
                 loading="lazy"
               />
@@ -279,5 +309,6 @@ export default function App() {
       </footer>
     </main>
     </ClickSpark>
+    </CoverContext.Provider>
   );
 }
