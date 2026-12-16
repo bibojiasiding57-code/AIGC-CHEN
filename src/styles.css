@@ -39,6 +39,12 @@ html {
   background: var(--orange);
 }
 
+/* Keep background scrolling from fetching more covers during playback. */
+html:has(.works-dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   min-width: 320px;
