@@ -18,6 +18,7 @@ export default function MediaCard({ project, featured = false, onOpen, statement
       <div
         className="media-card__visual"
         data-video-src={project.src}
+        onClick={openProject}
         onDoubleClick={openProject}
       >
         <video
@@ -48,9 +49,9 @@ export default function MediaCard({ project, featured = false, onOpen, statement
 
       <div className="media-card__footer">
         <h3>{project.title}</h3>
-        <span className="media-card__arrow" aria-hidden="true">
-          <ArrowUpRight />
-        </span>
+        <button type="button" className="media-card__arrow" onClick={openProject} aria-label={`打开 ${project.title}`}>
+          <ArrowUpRight aria-hidden="true" />
+        </button>
       </div>
       {statement ? <DirectorNote projectId={project.id} statement={statement} /> : null}
     </article>

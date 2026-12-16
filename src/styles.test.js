@@ -33,17 +33,6 @@ describe("Hero director layout stylesheet", () => {
   });
 });
 
-describe("Character card stylesheet", () => {
-  it("uses one shared cover crop and stable Character card geometry", () => {
-    expect(stylesheet).toMatch(
-      /\.character-card__image img\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*object-fit:\s*cover;/s,
-    );
-    expect(stylesheet).toMatch(
-      /\.character-card__image img\s*\{[^}]*transform-origin:\s*var\(--character-origin,\s*50% 50%\);[^}]*transform:\s*scale\(var\(--character-zoom,\s*1\)\);/s,
-    );
-  });
-});
-
 describe("Interactive Experience copy layout", () => {
   it("moderately lowers and shrinks the desktop copy", () => {
     expect(stylesheet).toMatch(
@@ -64,15 +53,12 @@ describe("Interactive Experience copy layout", () => {
   });
 });
 
-describe("Contact privacy layout", () => {
-  it("uses two balanced actions and leaves no phone-specific navigation styles", () => {
+describe("Portfolio navigation layout", () => {
+  it("uses two equal columns at all viewport sizes", () => {
     expect(stylesheet).toMatch(
-      /\.pill-nav\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
+      /\.pill-nav__links\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
     );
-    expect(stylesheet).toMatch(
-      /\.contact-actions\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*2fr\)\s+minmax\(220px,\s*1fr\);/s,
-    );
-    expect(stylesheet).not.toContain(".pill-nav__phone");
+    expect(stylesheet).not.toMatch(/\.pill-nav__links\s*\{[^}]*repeat\((?:3|5),/s);
   });
 });
 

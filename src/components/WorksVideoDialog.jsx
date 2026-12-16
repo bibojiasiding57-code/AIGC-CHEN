@@ -46,6 +46,7 @@ export default function WorksVideoDialog({ project, onClose }) {
     <dialog
       ref={dialogRef}
       className="works-dialog"
+      data-orientation={project?.orientation}
       aria-label={project ? `${project.title} 大尺寸播放器` : "作品大尺寸播放器"}
       onClose={() => {
         releaseModal(ownerId);

@@ -1,111 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { characters, contact, projects, resolveVideoSrc } from "./portfolio";
+import { navItems, projects, resolveVideoSrc } from "./portfolio";
 
-const expectedCharacters = [
-  ["neo-youth-icon", "YOUTH CULTURE / POP AESTHETICS", "Neo-Youth Icon", "新世代青春图鉴"],
-  ["valkyrie-ascendant", "CINEMATIC FANTASY / GAME IP", "Valkyrie Ascendant", "史诗幻想女主角"],
-  ["desert-maverick", "OUTDOOR LIFESTYLE / AUTOMOTIVE", "Desert Maverick", "旷野风尚探索者"],
-  ["ethereal-muse", "BEAUTY & LUXURY / HIGH FASHION", "Ethereal Muse", "高定纯净美学"],
-  ["midnight-elegance", "HIGH LUXURY / PRESTIGE BRAND", "Midnight Elegance", "黑金奢华美学形象"],
-  ["urban-vanguard", "EDITORIAL / MODERN FASHION", "Urban Vanguard", "都会摩登风尚图鉴"],
-];
-
-const expectedTitles = [
-  "啊维塔广告",
-  "出格",
-  "棠溪宝剑",
-  "情绪纪影",
-  "氛围短片",
-  "做着玩的",
-  "fs21",
-  "pv",
-  "测试成功",
-  "好想回到那个时候",
-  "日系风格测试",
-  "风格测试",
-  "暗夜风格",
-  "vlog.mv",
-  "vlog",
-  "mv.vlog",
-];
+describe("Portfolio navigation", () => {
+  it("keeps the navigation in the same order as the numbered sections", () => {
+    expect(navItems).toEqual([
+      { label: "精选作品", href: "#works" },
+      { label: "互动体验", href: "#experience" },
+    ]);
+  });
+});
 
 describe("Works project data", () => {
-  it("keeps all 16 projects in the confirmed reading order", () => {
-    expect(projects.map(({ title }) => title)).toEqual(expectedTitles);
-    expect(projects).toHaveLength(16);
-    expect(new Set(projects.map(({ id }) => id)).size).toBe(16);
-    expect(projects.some(({ id }) => id === "car-ad" || id === "realistic-short-drama")).toBe(false);
-    expect(projects.every(({ type }) => type === "video")).toBe(true);
-  });
-
-  it("binds the Chuge metadata at the second grid position", () => {
-    expect(projects[1]).toMatchObject({
-      id: "chuge",
-      title: "出格",
-      category: "AI FILM / COMMERCIAL",
-      year: "2026",
+  it("keeps Saber first with the existing source and poster", () => {
+    expect(projects).toHaveLength(24);
+    expect(projects[0]).toMatchObject({
+      id: "test-success",
+      title: "saber拟人化",
+      orientation: "landscape",
       type: "video",
-      posterAlt: "出格商业AI影片",
-      src: "/videos/chuge.mp4",
-      poster: "/media/works/posters/chuge.webp",
-    });
-  });
-
-  it("keeps the emotion film metadata immediately after Tangxi sword", () => {
-    expect(projects[3]).toMatchObject({
-      id: "emotion-film",
-      title: "情绪纪影",
-      category: "AI FILM / EMOTION",
       year: "2026",
-      src: "/videos/emotion-film.mp4",
-      poster: "/media/works/posters/emotion-film.webp",
+      src: resolveVideoSrc("/videos/test-success.mp4"),
+      poster: "/media/works/posters/test-success.webp",
     });
   });
 
-  it("keeps the vlog-like sources unambiguous", () => {
-    expect(projects.slice(13).map(({ src }) => src)).toEqual([
-      "/videos/vlog-mv.mp4",
-      "/videos/vlog.mp4",
-      "/videos/mv-vlog.mp4",
-    ]);
-  });
-
-  it("binds one stable WebP poster to every project", () => {
-    expect(projects).toHaveLength(16);
-    expect(
-      projects.every(({ id, poster }) => poster === `/media/works/posters/${id}.webp`),
-    ).toBe(true);
-    expect(new Set(projects.map(({ poster }) => poster)).size).toBe(16);
-  });
-
-  it("uses only Vercel-local optimized MP4 paths", () => {
-    expect(projects.every(({ src }) => /^\/videos\/[a-z0-9-]+\.mp4$/.test(src))).toBe(true);
-    expect(resolveVideoSrc("/videos/example.mp4")).toBe("/videos/example.mp4");
-  });
-});
-
-describe("Character data", () => {
-  it("keeps the approved six-card order and three-level copy", () => {
-    expect(characters.map(({ id, discipline, name, title }) => [id, discipline, name, title]))
-      .toEqual(expectedCharacters);
-    expect(new Set(characters.map(({ id }) => id)).size).toBe(6);
-  });
-
-  it("binds the supplied images only to cards five and six", () => {
-    expect(characters.slice(4).map(({ image }) => image)).toEqual([
-      "/media/characters/midnight-elegance.png",
-      "/media/characters/urban-vanguard.png",
-    ]);
-    expect(characters.slice(4).map(({ zoom, origin }) => [zoom, origin])).toEqual([
-      [1.12, "50% 0%"],
-      [1.18, "50% 0%"],
-    ]);
-    expect(characters.every(({ position }) => /^\d+% \d+%$/.test(position))).toBe(true);
-  });
-});
-
-describe("Contact data", () => {
-  it("keeps only the approved public email", () => {
-    expect(contact).toEqual({ email: "3845498804@qq.com" });
+  it("provides a distinct title, MP4 and WebP for every project", () => {
+    for (const key of ["id", "title", "poster", "src"]) {
+      expect(new Set(projects.map((project) => project[key])).size).toBe(projects.length);
+    }
+    for (const project of projects.slice(1)) {
+      expect(project.src).toBe(`/videos/${project.id}.mp4`);
+      expect(project.poster).toBe(`/media/works/posters/${project.id}.webp`);
+      expect(project.title).not.toMatch(/\.mp4|reel-\d+/i);
+    }
   });
 });
