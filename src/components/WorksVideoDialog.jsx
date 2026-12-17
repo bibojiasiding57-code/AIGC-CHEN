@@ -23,11 +23,17 @@ export default function WorksVideoDialog({ project, onClose }) {
   const handleError = ({ currentTarget: video }) => {
     const session = sessionRef.current;
     if (session?.video !== video || !video.error) return;
+    const now = Date.now();
+    const previous = session.recovery;
+    // A later interruption after genuine playback progress is a new outage.
+    // Never loop on an immediate failure or reload for an ordinary stall.
+    const recovered = !previous || (session.position === null &&
+      now - previous.at >= 30000 && video.currentTime >= previous.position + 0.4);
     // A failed reload may report time zero. Keep the original seek target.
     session.position ??= video.currentTime;
     setStatus("error");
-    if (video.error.code !== 2 /* MEDIA_ERR_NETWORK */ || session.retried || !session.wantsPlay) return;
-    session.retried = true;
+    if (video.error.code !== 2 /* MEDIA_ERR_NETWORK */ || !recovered || !session.wantsPlay) return;
+    session.recovery = { at: now, position: session.position };
     if (navigator.onLine === false) window.addEventListener("online", session.reload, { once: true });
     else session.reload();
   };
@@ -60,7 +66,7 @@ export default function WorksVideoDialog({ project, onClose }) {
     const session = {
       video: videoRef.current,
       position: null,
-      retried: false,
+      recovery: null,
       wantsPlay: true,
       reload() {
         window.removeEventListener("online", session.reload);

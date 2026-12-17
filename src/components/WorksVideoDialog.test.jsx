@@ -119,6 +119,25 @@ describe("WorksVideoDialog", () => {
     expect(video.play).toHaveBeenCalledTimes(3);
   });
 
+  it("can recover a later independent outage after playback actually advances", () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
+    const { container } = renderDialog();
+    const video = container.querySelector("video");
+    video.currentTime = 1.25;
+    fail(video);
+    fireEvent.loadedMetadata(video);
+    fireEvent.playing(video);
+    clock.mockReturnValue(55000);
+    video.currentTime = 3.75;
+    fail(video);
+    expect(video.load).toHaveBeenCalledTimes(2);
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBe(3.75);
+    clock.mockReturnValue(111000);
+    fail(video);
+    expect(video.load).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps the seek target if the automatic attempt fails before metadata arrives", () => {
     const { container } = renderDialog();
     const video = container.querySelector("video");

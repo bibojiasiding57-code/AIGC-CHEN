@@ -89,7 +89,10 @@ async function requestBytes(name, url, start, end, film, signal) {
 function transfer(path, film, from, end, signal, send) {
   return new Promise((resolve, reject) => {
     const remaining = choices(path);
-    const live = new Map();
+    const live = new Set();
+    const targetRate = film.rate * 1.05;
+    const proven = new Set();
+    let checkpoint = from, retries = 0, retryAt = 0;
     let next = from, done = false, leader, lastByte = Date.now();
     let sampleTime = lastByte, sampleStart = next, comparison = null;
     let ahead = null, splits = 0;
@@ -112,14 +115,29 @@ function transfer(path, film, from, end, signal, send) {
       else resolve();
     };
     const cancelled = () => stop(new DOMException("Playback ended", "AbortError"));
+    const refill = () => {
+      if (remaining.length) return true;
+      if (next - checkpoint >= 16384) {
+        checkpoint = next;
+        retries = 0;
+      }
+      // During a long film all routes may already have been sampled. Reuse
+      // paths that delivered real bytes, but stop on a persistent outage.
+      if (!proven.size || retries >= 2 || self.navigator?.onLine === false) return false;
+      const available = choices(path).filter(([name]) =>
+        proven.has(name) && ![...live].some(r => r.name === name));
+      if (!available.length) return false;
+      retries++;
+      remaining.push(...available);
+      return true;
+    };
     const remember = (r, failed = false) => {
       if (failed || r.pos - r.base >= 32768) {
         speed.set(r.name, { rate: failed ? -1 : rate(r), at: Date.now() });
       }
     };
     const drop = (r, failed) => {
-      if (live.get(r.name) !== r) return;
-      live.delete(r.name);
+      if (!live.delete(r)) return;
       if (r === ahead) ahead = null;
       if (r.pos <= r.until || failed) cancel(r);
       else r.resume?.();
@@ -132,10 +150,11 @@ function transfer(path, film, from, end, signal, send) {
     // Both paths have to demonstrate useful throughput before splitting work.
     // The foreground path never stops to wait for a speculative range.
     const cooperate = other => {
-      if (done || !leader || live.size !== 1 || ahead || end - next < 384 * 1024 ||
+      if (done || !leader || other.name === leader.name || live.size !== 1 ||
+          ahead || end - next < 384 * 1024 ||
           (other.name === "repo" && !apiAvailable())) return;
       const activeRate = rate(leader);
-      if (activeRate > film.rate * 0.85 || rate(other) < activeRate * 0.24) return;
+      if (activeRate > targetRate || rate(other) < activeRate * 0.24) return;
       // Gradually lengthen the windows for stable connections. Avoid a stream
       // of tiny requests, especially on the rate-limited repository API.
       const seconds = Math.min(30, 6 + splits * 3);
@@ -199,10 +218,10 @@ function transfer(path, film, from, end, signal, send) {
         r.queue = [];
         ahead = r;
       } else if (live.size && !ahead) comparison = { time: r.began, start: next };
-      live.set(name, r);
+      live.add(r);
       try {
         let reader;
-        while (!done && !r.abort.signal.aborted && live.get(name) === r) {
+        while (!done && !r.abort.signal.aborted && live.has(r)) {
           if (!reader || r.pos > r.until) {
             const progress = r.pos - r.base;
             const measured = progress ? rate(r) : 0;
@@ -229,6 +248,7 @@ function transfer(path, film, from, end, signal, send) {
           const at = r.pos;
           r.pos += chunk.byteLength;
           if (r.pos > r.until + 1) throw new Error("Invalid video offset");
+          if (chunk.byteLength) proven.add(r.name);
           if (r === ahead) {
             r.queue.push(chunk);
             if (r.pos > r.until || r.pos - r.base >= 1536 * 1024) {
@@ -252,6 +272,7 @@ function transfer(path, film, from, end, signal, send) {
         if (ahead) return repair();
         if (!live.size) {
           if (remaining.length) launch();
+          else if (refill()) retryAt = Date.now() + retries * 500;
           else stop(error);
         }
       }
@@ -259,7 +280,14 @@ function transfer(path, film, from, end, signal, send) {
     // If the foreground breaks, fill the hole immediately. Never let a later
     // range be mistaken for the next byte in the MP4.
     const repair = () => {
-      // Keep all queued bytes if another path can fill just the gap.
+      // If the first path is unavailable, the site may already be streaming
+      // the next interval. Ask that same host for the missing prefix once,
+      // instead of waiting on two untested routes or discarding the interval.
+      if (!ahead.repaired && (ahead.name === "site" || ahead.received) &&
+          (ahead.name !== "repo" || apiAvailable())) {
+        ahead.repaired = true;
+        return launch(ahead.route);
+      }
       if (remaining.length) return launch();
       const saved = ahead;
       drop(saved, false);
@@ -267,26 +295,31 @@ function transfer(path, film, from, end, signal, send) {
     };
     const timer = setInterval(() => {
       const now = Date.now();
-      for (const r of live.values()) if (!r.resume && now - r.last > 10500) drop(r, true);
+      for (const r of live.values()) {
+        const limit = r.received && live.size === 1 && !remaining.length ? 18000 : 10500;
+        if (!r.resume && now - r.last > limit) drop(r, true);
+      }
       if (ahead && live.size === 1) return repair();
       if (!live.size) {
-        if (!remaining.length) stop(new Error("Video routes unavailable"));
-        else launch();
+        if (!refill()) stop(new Error("Video routes unavailable"));
+        else if (now >= retryAt) launch();
         return;
       }
       choose();
       const age = now - sampleTime;
+      if (live.size === 1 && !remaining.length && now - lastByte > 3000 && age >= 1500) refill();
       if (live.size > 1 || !remaining.length || age < 1500) return;
       const recentRate = 1000 * (next - sampleStart) / age;
       if (recentRate < 120000) slowUntil = now + 90000;
       // Don't probe new hosts for a small seek, a near-complete file or a
       // connection already sustaining playback. Limit a comparison to two routes.
       if (end - next >= 256 * 1024 && (now - lastByte >= 1800 ||
-        (recentRate < film.rate * 0.85 && (live.has("site") || remaining[0][0] === "site" || age >= 2700)))) {
+        (recentRate < targetRate && (live.values().next().value.name === "site" ||
+          remaining[0][0] === "site" || age >= 2700)))) {
         // An already progressing, bounded request can be paired directly
         // without cancelling or duplicating it. For a silent or very slow
         // path race the exact missing byte instead.
-        if (leader && live.get(leader.name) === leader && leader.until < end - 65536 &&
+        if (leader && live.has(leader) && leader.until < end - 65536 &&
             leader.until >= next && recentRate > 6000 && now - lastByte < 1300 &&
             (leader.until + 1 - next) / recentRate < 12) {
           launch(remaining.shift(), leader.until + 1);
@@ -301,7 +334,7 @@ function transfer(path, film, from, end, signal, send) {
     launch();
     const first = live.values().next().value;
     if (first && first.until < end - 256 * 1024 && remaining.length &&
-        (speed.get(first.name)?.rate || 0) < film.rate * 0.85) {
+        (speed.get(first.name)?.rate || 0) < targetRate) {
       launch(remaining.shift(), first.until + 1);
     }
   });
@@ -352,7 +385,17 @@ function respond(event, path, film, start, end, ranged) {
   const pump = async controller => {
     transfers.add(run);
     let offset = start, prefix;
+    let savedAt = Date.now(), savedSize = 0, pendingSave;
     const received = [];
+    const persist = () => {
+      if (!received.length || offset < 32768 || offset <= savedSize) return pendingSave;
+      const blob = new Blob(prefix ? [prefix, ...received] : received, {type:"video/mp4"});
+      if (blob.size !== offset) return;
+      savedSize = offset;
+      savedAt = Date.now();
+      pendingSave = save(film.git, blob).catch(() => {});
+      return pendingSave;
+    };
     try {
       prefix = await Promise.race([
         stored(film.git).catch(() => null),
@@ -369,11 +412,14 @@ function respond(event, path, film, start, end, ranged) {
         }
       }
       const contiguous = offset === (prefix?.size || 0);
+      savedSize = prefix?.size || 0;
       if (offset <= end && !signal.aborted) {
         await transfer(path, film, offset, end, signal, bytes => {
           if (contiguous) received.push(bytes);
           controller.enqueue(bytes);
           offset += bytes.byteLength;
+          // Checkpoint only long downloads, never hold up the media stream.
+          if (contiguous && offset - savedSize >= 512 * 1024 && Date.now() - savedAt >= 60000) persist();
         });
       }
       if (!signal.aborted) controller.close();
@@ -382,10 +428,7 @@ function respond(event, path, film, start, end, ranged) {
       controller.error(e);
     } finally {
       transfers.delete(run);
-      if (received.length && offset >= 32768) {
-        const blob = new Blob(prefix ? [prefix, ...received] : received, {type:"video/mp4"});
-        if (blob.size === offset) await save(film.git, blob).catch(() => {});
-      }
+      await persist();
     }
   };
   const stream = new ReadableStream({

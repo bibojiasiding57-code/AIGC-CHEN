@@ -56,7 +56,7 @@ function testNetwork(behavior, slowPage = false) {
     self, URL, Date, AbortController, DOMException, setInterval, clearInterval, fetch,
   });
   if (slowPage) events.message({source:{id:"control"}, data:{type:"film-slow-start"}});
-  return async (from=0, end=film.size-1, abortAt=0) => {
+  return async (from=0, end=film.size-1, abortAt=0, expected="ok") => {
     delivered = from;
     const data = new Uint8Array(end - from + 1);
     const cancel = new AbortController();
@@ -69,9 +69,9 @@ function testNetwork(behavior, slowPage = false) {
     }).then(() => { result = "ok"; }, e => { result = e.name; });
     for (let i=0; i<160 && !result; i++) await vi.advanceTimersByTimeAsync(1000);
     const duration = Date.now() - start;
-    expect(result).toBe(abortAt ? "AbortError" : "ok");
+    expect(result).toBe(abortAt ? "AbortError" : expected);
     expect(maximum).toBeLessThanOrEqual(2);
-    if (!abortAt) expect(delivered).toBe(end+1);
+    if (!abortAt && expected === "ok") expect(delivered).toBe(end+1);
     const actual = Buffer.from(data.subarray(0, delivered-from));
     expect(actual.equals(Buffer.from(original.subarray(from, delivered)))).toBe(true);
     return {requests, duration, delivered};
@@ -103,6 +103,15 @@ it("pairs non-overlapping ranges on a measured slow page and keeps the two-reque
   expect(duration).toBeLessThan(65000);
 });
 
+it("immediately fills the missing first range from the site when the repository is unavailable", async () => {
+  const run = testNetwork(({name}) => name === "repo" ? {status:429} :
+    name === "site" ? {tick:4337} : {tick:0}, true);
+  const {requests} = await run();
+  expect(requests.slice(0,3).map(r=>r.name)).toEqual(["repo","site","site"]);
+  expect(requests[2].start).toBe(0);
+  expect(requests[2].end).toBe(requests[1].start - 1);
+});
+
 it.each(["cut", "stall"])("repairs a foreground %s during a split", async issue => {
   const run = testNetwork(({name}, list) => {
     if (list.length === 1) return {tick:3117, [issue]:245000};
@@ -124,6 +133,24 @@ it("keeps serving from the foreground when the repository rejects a request", as
   const run = testNetwork(({name}) => name === "repo" ? {status:429} : {tick:6321});
   const {requests} = await run();
   expect(requests.filter(r=>r.name === "repo")).toHaveLength(1);
+});
+
+it("continues past multiple outages even after every other path has failed", async () => {
+  const run = testNetwork(({name}) => name === "site"
+    ? {tick:7309, cut:201911} : {status:503});
+  const {requests, delivered} = await run();
+  const primary = requests.filter(r => r.name === "site");
+  expect(primary.length).toBeGreaterThan(4);
+  expect(primary.every(r => r.start === r.delivered)).toBe(true);
+  expect(delivered).toBe(film.size);
+});
+
+it("limits retries when every endpoint stays offline", async () => {
+  const run = testNetwork((_, list) => list.length === 1
+    ? {tick:26191, cut:81239} : {status:503});
+  const {requests, delivered} = await run(0,film.size-1,0,"Error");
+  expect(delivered).toBeLessThan(200000);
+  expect(requests.length).toBeLessThanOrEqual(6);
 });
 
 it("never splices the wrong revision and never continues after close", async () => {
