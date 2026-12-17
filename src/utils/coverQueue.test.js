@@ -174,6 +174,43 @@ it("retains received HD cover bytes through interrupted scrolling", async () => 
   expect(show).toHaveBeenCalledOnce();
 });
 
+it("continues a preview prefix after reload and reuses a completed roll without a request", async () => {
+  const index = [{id:"one",original:"abc",end:3},{id:"two",original:"def",end:5}];
+  const covers = {one:{src:"abc.webp"},two:{src:"def.webp"}};
+  vi.stubGlobal("Image", class { async decode() {} });
+  const storage = new Map([["set.bin",new Uint8Array([1,2,3])]]);
+  const cache = async (url, data) => data ? storage.set(url, data) : storage.get(url);
+  const create = () => createPosterStream("set.bin",index,covers,null,cache);
+  request.mockResolvedValueOnce(new Response(new Uint8Array([4,5]), {
+    status:206, headers:{"Content-Range":"bytes 3-4/5"},
+  }));
+  const one = create();
+  await one.read(new AbortController().signal, () => {});
+  expect(request.mock.calls[0][1].headers.Range).toBe("bytes=3-");
+  expect(Array.from(storage.get("set.bin"))).toEqual([1,2,3,4,5]);
+  one.dispose();
+  const restored = create();
+  await restored.read(new AbortController().signal, () => {});
+  expect(restored.pending).toBe(false);
+  expect(restored.get("def.webp")).toBe("blob:cover");
+  expect(request).toHaveBeenCalledOnce();
+  restored.dispose();
+});
+
+it("continues preview delivery when persistent storage is unavailable or blocked", async () => {
+  vi.stubGlobal("Image", class { async decode() {} });
+  const cache = (url, data) => data ? Promise.reject(new Error("Full")) : new Promise(() => {});
+  const stream = createPosterStream("set.bin", [{id:"one",original:"abc",end:2}],
+    {one:{src:"abc.webp"}},null,cache);
+  request.mockResolvedValueOnce(new Response(new Uint8Array([1,2])));
+  queue = createCoverQueue(stream);
+  const show = vi.fn();
+  queue.subscribe("abc.webp", show);
+  await advance(250);
+  expect(show).toHaveBeenCalledOnce();
+  expect(request).toHaveBeenCalledOnce();
+});
+
 it("resumes a failed bundle from the verified original repository, then retries the site if the mirror is stale", async () => {
   const index = [{id:"one", original:"abc", end:3}];
   const fallback = {url:"https://api.github.com/preview",git:"expected"};

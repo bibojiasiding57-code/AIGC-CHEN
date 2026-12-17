@@ -80,12 +80,50 @@ function testNetwork(behavior, slowPage = false) {
 
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 
+it("bounds slow open video ranges and keeps full responses for fast or cached plays", () => {
+  const handlers = {};
+  const self = {
+    navigator:{userAgent:"Chrome/131.0"},
+    location:{origin:"https://film.example"},
+    addEventListener(name, fn) { handlers[name] = fn; },
+  };
+  const {windowEnd, resumed} = runInNewContext(source.replace("__FILM_MANIFEST__", "{}") +
+    "\n({windowEnd,resumed})", {self,Date,URL});
+  const last = 10 * 1024 * 1024 - 1;
+  const large = {...film,size:last+1};
+  expect(windowEnd(large, 0, last)).toBe(last);
+  handlers.message({source:{id:"active"}, data:{type:"film-slow-start"}});
+  expect(windowEnd(large, 0, last)).toBe(2097151);
+  resumed.set(large.git, {to:2097152,rate:9000,at:Date.now()});
+  expect(windowEnd(large, 2097152, last)).toBe(2097152+13*65536-1);
+  expect(windowEnd(large, last-350000, last)).toBe(last);
+  resumed.set(large.git, {to:large.size,rate:9000,at:Date.now()});
+  expect(windowEnd(large, 0, last)).toBe(last);
+  resumed.clear();
+  self.navigator.userAgent = "Version/17.1 Mobile Safari/605.1";
+  expect(windowEnd(large, 0, last)).toBe(last);
+});
+
 it("uses a single fast source for a normal play and a short range seek", async () => {
   const run = testNetwork(() => ({tick:256000}));
   const {requests} = await run();
   expect(requests.map(r=>r.name)).toEqual(["site"]);
   await run(271043, 402107);
   expect(requests[1]).toMatchObject({start:271043, end:402107});
+});
+
+it("uses at most two repository calls per short window on a stable slow link", async () => {
+  const run = testNetwork(({name}) => name === "repo" ? {tick:4357} : {status:503}, true);
+  const {requests} = await run();
+  expect(requests.filter(r => r.name === "repo")).toHaveLength(2);
+});
+
+it("keeps the working route on the next window without probing failed hosts again", async () => {
+  const run = testNetwork(({name}) => name === "repo" ? {tick:5000} : {status:503}, true);
+  const {requests} = await run(0, 899999);
+  const count = requests.length;
+  await run(900000);
+  expect(requests.slice(count).map(r=>r.name)).toEqual(["repo"]);
 });
 
 it("combines two slow paths without holes, duplicate bytes, or waiting for the slower one", async () => {

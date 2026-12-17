@@ -91,6 +91,15 @@ function transfer(path, film, from, end, signal, send) {
     const remaining = choices(path);
     const live = new Set();
     const targetRate = film.rate * 1.05;
+    const recentlyFailed = name => {
+      const record = speed.get(name);
+      return record?.rate === -1 && Date.now() - record.at < 60000;
+    };
+    // Don't repeat the opening probe on every continuation if the site just
+    // failed and the repository is already delivering the same film.
+    const reuseRepo = from > 0 && end - from < 2304 * 1024 &&
+      remaining[0]?.[0] === "repo" && recentlyFailed("site") &&
+      speed.get("repo")?.rate >= 22000 && Date.now() - speed.get("repo").at < 60000;
     let siteProbeAt = Date.now() + 30000;
     const proven = new Set();
     let checkpoint = from, retries = 0, retryAt = 0;
@@ -190,7 +199,8 @@ function transfer(path, film, from, end, signal, send) {
       back.queue = null;
       back.resume?.();
       back.resume = null;
-      if (back.supplement) {
+      const keepFront = gain > 0 && front.pos > front.until && rate(back) < 0.60 * rate(front);
+      if (back.supplement || keepFront) {
         // Use only the bytes that are ready at this range boundary. Leave
         // the established route in charge and skip the prefix just supplied.
         front.skipped += next - front.pos;
@@ -240,15 +250,20 @@ function transfer(path, film, from, end, signal, send) {
             // subsequent requests on that same HTTP/2 session. Let short
             // ranges finish cleanly and align the next path to the boundary.
             const weak = progress ? measured < 180000 : Date.now() < slowUntil;
-            const budget = name !== "repo" || apiUses.length < 18;
+            const budget = name !== "repo" || (!reuseRepo && apiUses.length < 18);
             // A path running alone should not spend a request on every small
             // fragment. Increase the window when the same path keeps winning.
-            const block = !progress && r !== ahead ? 96 * 1024 :
-              Math.min(2048, Math.max(160 + (name === "repo" ? 160 : 80) * splits,
-                Math.floor(progress / 512))) * 1024;
+            // Give a new repository request a useful head start. If it
+            // succeeds, avoid spending more API calls on many tiny ranges.
+            const first = !progress && r !== ahead;
+            const minBlock = name === "repo" && progress && measured >= 22000 && !ahead && end - next <= 2304 * 1024
+              ? 2048 : 160 + (name === "repo" ? 160 : 80) * splits;
+            const block = first ? (name === "repo" && !ahead ? 224 : 96) * 1024
+              : Math.min(2048, Math.max(minBlock, Math.floor(progress / 512))) * 1024;
             const limit = ahead && r !== ahead ? ahead.base - 1 : end;
+            const repairing = ahead?.repaired && r !== ahead && limit - r.pos < 256 * 1024;
             r.until = supplement ? Math.min(end, base + supplement - 1)
-              : weak && budget ? Math.min(limit, r.pos + block - 1) : limit;
+              : weak && budget && !repairing ? Math.min(limit, r.pos + block - 1) : limit;
             reader = await requestBytes(name, url, r.pos, r.until, film, r.abort.signal);
           }
           const part = await reader.read();
@@ -334,6 +349,7 @@ function transfer(path, film, from, end, signal, send) {
       if (live.size > 1 || !remaining.length || age < 1500) return;
       const recentRate = 1000 * (next - sampleStart) / age;
       if (recentRate < 120000) slowUntil = now + 90000;
+      if (now - lastByte < 1800 && recentRate > 6000 && remaining.every(([name]) => recentlyFailed(name))) return;
       // Don't probe new hosts for a small seek, a near-complete file or a
       // connection already sustaining playback. Limit a comparison to two routes.
       if (end - next >= 256 * 1024 && (now - lastByte >= 1800 ||
@@ -366,6 +382,10 @@ function transfer(path, film, from, end, signal, send) {
 // Keep a bounded prefix for the last few requested titles. Storage is optional.
 // No traffic is generated for a film until the visitor actually opens it.
 let database;
+// The next Range can arrive before IndexedDB commits the previous one.
+// Share that same blob briefly; never keep another in-memory film library.
+const pending = new Map();
+const resumed = new Map();
 function openStore() {
   if (!database) database = new Promise((resolve, reject) => {
     const req = indexedDB.open("aigc-played-films", 1);
@@ -377,6 +397,7 @@ function openStore() {
   return database;
 }
 async function stored(key) {
+  if (pending.has(key)) return pending.get(key);
   const db = await openStore();
   return new Promise((resolve, reject) => {
     const op = db.transaction("prefixes").objectStore("prefixes").get(key);
@@ -393,7 +414,10 @@ async function save(key, data) {
     op.onsuccess = () => {
       const rows = op.result;
       if (rows.some(row => row.key === key && row.data.size >= data.size)) return;
-      for (const old of rows.filter(row=>row.key!==key).sort((a,b)=>b.at-a.at).slice(3)) store.delete(old.key);
+      for (const old of rows.filter(row=>row.key!==key).sort((a,b)=>b.at-a.at).slice(3)) {
+        store.delete(old.key);
+        resumed.delete(old.key);
+      }
       store.put({key, data, at:Date.now()});
     };
     tx.oncomplete = () => resolve();
@@ -416,7 +440,11 @@ function respond(event, path, film, start, end, ranged) {
       if (blob.size !== offset) return;
       savedSize = offset;
       savedAt = Date.now();
-      pendingSave = save(film.git, blob).catch(() => {});
+      const key = film.git;
+      if ((pending.get(key)?.size || 0) < offset) pending.set(key, blob);
+      pendingSave = save(key, blob).catch(() => {}).finally(() => {
+        if (pending.get(key) === blob) pending.delete(key);
+      });
       return pendingSave;
     };
     try {
@@ -437,12 +465,18 @@ function respond(event, path, film, start, end, ranged) {
       const contiguous = offset === (prefix?.size || 0);
       savedSize = prefix?.size || 0;
       if (offset <= end && !signal.aborted) {
+        const position = offset, started = Date.now();
         await transfer(path, film, offset, end, signal, bytes => {
           if (contiguous) received.push(bytes);
           controller.enqueue(bytes);
           offset += bytes.byteLength;
-          // Checkpoint only long downloads, never hold up the media stream.
-          if (contiguous && offset - savedSize >= 512 * 1024 && Date.now() - savedAt >= 60000) persist();
+          // Start persistence before closing a bounded response. Never hold up
+          // the last byte, and retain a checkpoint on a long transfer.
+          const overdue = offset - savedSize >= 512 * 1024 && Date.now() - savedAt >= 60000;
+          if (contiguous && (offset > end || overdue)) persist();
+        });
+        if (contiguous) resumed.set(film.git, {
+          at:Date.now(), to:offset, rate:(offset-position)*1000/Math.max(1, Date.now()-started),
         });
       }
       if (!signal.aborted) controller.close();
@@ -464,6 +498,21 @@ function respond(event, path, film, start, end, ranged) {
   return new Response(stream, {status:ranged?206:200, headers});
 }
 
+// A single long response on a weak link can be terminated before the MP4
+// finishes. Chromium follows a shorter 206 with the next exact open range.
+// Keep explicit seeks, fast connections and other browser engines unchanged.
+function windowEnd(film, start, end) {
+  if (!/(?:Chrome|Chromium)\//.test(self.navigator?.userAgent || "")) return end;
+  const rec = resumed.get(film.git);
+  if (rec?.to === film.size) return end;
+  const recent = rec && Date.now() - rec.at < 90000 && start <= rec.to;
+  if (recent ? rec.rate >= 180000 : Date.now() >= slowUntil) return end;
+  const unit = 65536;
+  const blocks = recent ? Math.floor(rec.rate * 100 / unit) : 32;
+  const last = start + Math.max(12, Math.min(32, blocks)) * unit - 1;
+  return end - last < 2 * unit ? end : last;
+}
+
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || request.destination !== "video") return;
@@ -476,7 +525,8 @@ self.addEventListener("fetch", event => {
   const match = range?.match(/^bytes=(\d+)-(\d*)$/i);
   if (range && !match) return;
   const start = match ? Number(match[1]) : 0;
-  const end = match?.[2] ? Math.min(Number(match[2]), film.size - 1) : film.size - 1;
+  let end = match?.[2] ? Math.min(Number(match[2]), film.size - 1) : film.size - 1;
   if (start > end || !Number.isSafeInteger(start)) return;
+  if (match && !match[2]) end = windowEnd(film, start, end);
   event.respondWith(respond(event, path, film, start, end, !!match));
 });

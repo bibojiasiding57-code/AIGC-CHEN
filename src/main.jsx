@@ -15,6 +15,6 @@ createRoot(document.getElementById("root")).render(
 );
 
 // The plain MP4s remain usable during registration and in unsupported browsers.
-if (import.meta.env.PROD && location.protocol !== "file:" && "serviceWorker" in navigator) {
+if (import.meta.env.PROD && !window.filmRegistration && location.protocol !== "file:" && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("/film-route.js", { updateViaCache: "none" }).catch(() => {});
 }

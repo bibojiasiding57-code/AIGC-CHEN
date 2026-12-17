@@ -22,7 +22,11 @@ const portfolioAssets = {
       ? "data:image/avif;base64," + readFileSync(new URL("./src/assets/hero-compact.avif", import.meta.url)).toString("base64")
       : null;
     const initialPage = renderToStaticMarkup(createElement(StaticPortfolio, { firstPoster }));
-    return html.replace('<div id="root"></div>', () => `<div id="root">${initialPage}</div>`);
+    // The network helper can install while the main JS is still in flight.
+    // Regular MP4 links remain available even if registration is disabled.
+    const early = `<script>if(location.protocol!=="file:"&&"serviceWorker" in navigator){window.filmRegistration=navigator.serviceWorker.register("/film-route.js",{updateViaCache:"none"}).catch(()=>{window.filmRegistration=null})}</script>`;
+    return html.replace("</title>", () => "</title>" + early)
+      .replace('<div id="root"></div>', () => `<div id="root">${initialPage}</div>`);
   },
   writeBundle({ dir }) {
     const publicDir = fileURLToPath(new URL("./public/", import.meta.url));

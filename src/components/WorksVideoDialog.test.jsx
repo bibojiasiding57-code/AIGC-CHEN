@@ -89,6 +89,24 @@ describe("WorksVideoDialog", () => {
     expect(video).toHaveAttribute("src", project.src);
   });
 
+  it("displays the real buffered prefix only while waiting without counting gaps after a seek", () => {
+    const {container} = renderDialog();
+    const video = container.querySelector("video");
+    Object.defineProperties(video, {
+      duration:{value:10},
+      buffered:{value:{length:2, start:i=>[0,8][i], end:i=>[2.5,10][i]}, configurable:true},
+    });
+    fireEvent.waiting(video);
+    expect(screen.getByRole("status")).toHaveTextContent("已缓冲至 25%");
+    Object.defineProperty(video, "buffered", {value:{length:1, start:()=>8, end:()=>10}});
+    fireEvent.progress(video);
+    expect(screen.getByRole("status")).not.toHaveTextContent("%");
+    fireEvent.playing(video);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(video.pause).not.toHaveBeenCalled();
+    expect(video.load).not.toHaveBeenCalled();
+  });
+
   it("respects a user pause when the network recovers", () => {
     const { container } = renderDialog();
     const video = container.querySelector("video");

@@ -34,7 +34,7 @@ export function createCoverQueue(previews, firstCover) {
       timeout = setTimeout(() => {
         timedOut = true;
         controller.abort();
-      }, !item && previews.failures === 0 ? 7000 : 12000);
+      }, !item && previews.failures === 0 ? 4000 : 12000);
     };
     heartbeat();
     let pendingSrc;

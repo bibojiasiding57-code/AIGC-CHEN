@@ -6,6 +6,15 @@ export default function WorksVideoDialog({ project, onClose }) {
   const videoRef = useRef(null);
   const sessionRef = useRef(null);
   const [status, setStatus] = useState(null);
+  const [buffered, setBuffered] = useState(0);
+
+  // Show the continuous playable prefix, never a timer or an estimate based
+  // on bitrate. A seek to an isolated later range must not imply completion.
+  const showProgress = video => {
+    const ranges = video.buffered;
+    if (!ranges.length || ranges.start(0) > 0.05 || !(video.duration > 0)) return setBuffered(0);
+    setBuffered(Math.min(100, Math.floor(100 * ranges.end(0) / video.duration)));
+  };
 
   const startPlayback = () => {
     const session = sessionRef.current;
@@ -55,6 +64,7 @@ export default function WorksVideoDialog({ project, onClose }) {
   useEffect(() => {
     const dialog = dialogRef.current;
     setStatus(null);
+    setBuffered(0);
     if (!dialog) return undefined;
 
     if (!project) {
@@ -72,6 +82,10 @@ export default function WorksVideoDialog({ project, onClose }) {
         window.removeEventListener("online", session.reload);
         if (sessionRef.current !== session || !dialog.open || !session.wantsPlay) return;
         setStatus("waiting");
+        setBuffered(0);
+        // A stalled request may have outlived the worker that timed it.
+        // Send the slow-link hint before the new request, without delaying play.
+        if (session.recovery) navigator.serviceWorker?.controller?.postMessage({ type:"film-slow-start" });
         session.video.load();
       },
       dispose() {
@@ -124,7 +138,13 @@ export default function WorksVideoDialog({ project, onClose }) {
               className="works-dialog__video"
               poster={project.poster}
               controls={true}
-              onWaiting={() => setStatus(current => current === "error" ? current : "waiting")}
+              onWaiting={({currentTarget}) => {
+                showProgress(currentTarget);
+                setStatus(current => current === "error" ? current : "waiting");
+              }}
+              onProgress={({currentTarget}) => {
+                if (status === "waiting") showProgress(currentTarget);
+              }}
               onLoadedMetadata={restorePosition}
               onPlay={() => {
                 if (sessionRef.current) sessionRef.current.wantsPlay = true;
@@ -146,7 +166,7 @@ export default function WorksVideoDialog({ project, onClose }) {
             {status && (
               <div className="works-dialog__buffer">
                 {status === "waiting" ? (
-                  <span role="status">正在加载原画…</span>
+                  <span role="status">正在加载原画…{buffered > 0 && <span aria-hidden="true"> 已缓冲至 {buffered}%</span>}</span>
                 ) : (
                   <button type="button" onClick={startPlayback}>
                     {status === "error" ? "重新加载" : "播放原画"}

@@ -59,12 +59,17 @@ export default function App({ initialCover }) {
     if (worker && performance.getEntriesByType) {
       // An uncached slow page download is a useful hint before the first film.
       // Only send a boolean to this site's worker, never the timing history.
-      const last = performance.getEntriesByType("resource").filter(entry =>
+      const asset = performance.getEntriesByType("resource").filter(entry =>
         entry.name.startsWith(location.origin + "/assets/") &&
         entry.transferSize > 20000 && entry.encodedBodySize > 20000 && entry.duration > 0
       ).at(-1);
-      if (last && performance.now() - last.responseEnd < 90000 &&
-          last.duration > 900 && last.encodedBodySize / last.duration < 150) {
+      // On a return visit the fingerprinted assets can come entirely from
+      // disk. Only consider actual network time for the HTML in that case.
+      const last = asset || performance.getEntriesByType("navigation")[0];
+      const elapsed = asset ? asset.duration : last?.responseEnd - last?.requestStart;
+      if (last && last.transferSize > 20000 && last.encodedBodySize > 20000 &&
+          performance.now() - last.responseEnd < 90000 &&
+          elapsed > 900 && last.encodedBodySize / elapsed < 150) {
         worker.postMessage({ type: "film-slow-start" });
       }
     }
