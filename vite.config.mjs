@@ -1,9 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import covers from "./src/data/covers.json";
+import posterIndex from "./src/data/posterIndex.json";
 import { projects } from "./src/data/portfolio.js";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -14,7 +15,11 @@ const portfolioAssets = {
   name: "portfolio-assets",
   apply: "build",
   transformIndexHtml(html) {
-    const initialPage = renderToStaticMarkup(createElement(StaticPortfolio));
+    const first = posterIndex[0];
+    const firstPoster = projects[0].id === first.id && covers[first.id].src.includes(first.original)
+      ? "data:image/avif;base64," + readFileSync(new URL("./src/assets/hero-compact.avif", import.meta.url)).toString("base64")
+      : null;
+    const initialPage = renderToStaticMarkup(createElement(StaticPortfolio, { firstPoster }));
     return html.replace('<div id="root"></div>', () => `<div id="root">${initialPage}</div>`);
   },
   writeBundle({ dir }) {

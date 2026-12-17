@@ -15,8 +15,13 @@ export default function useCover(id, ref) {
   useEffect(() => {
     const cover = covers[id];
     if (!queue || !cover || !ref.current) return;
+    // Scrolling may cancel a full-size upgrade but must not lose the card preview.
+    const unlisten = queue.subscribe?.(cover.src, setSrc);
     const watch = () => queue.watch(cover.src, setSrc);
-    if (typeof IntersectionObserver !== "function") return watch();
+    if (typeof IntersectionObserver !== "function") {
+      const unwatch = watch();
+      return () => { unwatch(); unlisten?.(); };
+    }
     const element = ref.current;
     let unsubscribe;
     const observer = new IntersectionObserver(entries => {
@@ -32,6 +37,7 @@ export default function useCover(id, ref) {
     observer.observe(element);
     return () => {
       observer.disconnect();
+      unlisten?.();
       element.removeAttribute("data-cover-near");
       unsubscribe?.();
     };

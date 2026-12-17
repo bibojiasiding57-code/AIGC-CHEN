@@ -1,14 +1,20 @@
 // One lane for artwork. A film always takes the entire lane, even while stalled.
-export function createCoverQueue() {
+export function createCoverQueue(previews, firstCover) {
   const visible = new Map();
   const loaded = new Map();
   let paused = false;
   let active = null;
   let timer;
+  const partial = new Map();
+  let retryPreview;
 
   function schedule(delay = 60) {
     clearTimeout(timer);
     if (paused || active) return;
+    if (previews?.pending && !retryPreview) {
+      timer = setTimeout(() => download(null), delay);
+      return;
+    }
     const next = [...visible.values()].find(item =>
       !loaded.has(item.url) && !item.retry && item.failures <= 2
     );
@@ -16,7 +22,7 @@ export function createCoverQueue() {
   }
 
   async function download(item) {
-    if (paused || active || visible.get(item.url) !== item) return;
+    if (paused || active || (item && visible.get(item.url) !== item)) return;
     const controller = new AbortController();
     active = { item, controller };
     let timedOut = false;
@@ -32,22 +38,41 @@ export function createCoverQueue() {
     heartbeat();
     let pendingSrc;
     try {
-      const response = await fetch(item.url, { signal: controller.signal, priority: "auto" });
+      if (!item) {
+        await previews.read(controller.signal, heartbeat);
+        return;
+      }
+      const saved = partial.get(item.url);
+      const response = await fetch(item.url, {
+        signal: controller.signal, priority: "auto",
+        headers: saved ? { Range: `bytes=${saved.size}-` } : {},
+      });
       if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) {
+        partial.delete(item.url);
         await response.body?.cancel();
         throw new Error("Cover unavailable");
       }
+      if (response.status === 206 && (!saved ||
+        !response.headers.get("content-range")?.startsWith(`bytes ${saved.size}-`))) {
+        partial.delete(item.url);
+        await response.body?.cancel();
+        throw new Error("Invalid cover range");
+      }
+      partial.delete(item.url);
       let data;
       if (response.body?.getReader) {
         const reader = response.body.getReader();
-        const chunks = [];
+        const pieces = response.status === 206 ? saved : { chunks: [], size: 0 };
+        if (!response.headers.get("content-encoding")) partial.set(item.url, pieces);
         while (true) {
           heartbeat();
           const { done, value } = await reader.read();
           if (done) break;
-          chunks.push(value);
+          pieces.chunks.push(value);
+          pieces.size += value.byteLength;
         }
-        data = new Blob(chunks, { type: response.headers.get("content-type") });
+        partial.delete(item.url);
+        data = new Blob(pieces.chunks, { type: response.headers.get("content-type") });
       } else {
         data = await response.blob();
       }
@@ -67,7 +92,14 @@ export function createCoverQueue() {
       for (const show of item.listeners) show(src);
     } catch {
       // Playback and scrolling cancellations do not count as network failures.
-      if ((!controller.signal.aborted || timedOut) && visible.get(item.url) === item) {
+      if (controller.signal.aborted && !timedOut) return;
+      if (!item) {
+        previews.failed();
+        if (previews.pending) retryPreview = setTimeout(() => {
+          retryPreview = null;
+          schedule();
+        }, 900);
+      } else if (visible.get(item.url) === item) {
         item.failures++;
         if (item.failures <= 2) {
           item.retry = setTimeout(() => {
@@ -104,6 +136,7 @@ export function createCoverQueue() {
   }
 
   function reconnect() {
+    previews?.reconnect();
     for (const item of visible.values()) {
       clearTimeout(item.retry);
       item.failures = 0;
@@ -114,8 +147,16 @@ export function createCoverQueue() {
 
   return {
     watch,
+    subscribe(url, show) {
+      if (!previews) return undefined;
+      const leave = previews.watch(url, src => {
+        if (!loaded.has(url) && url !== firstCover?.key) show(src);
+      });
+      schedule(0);
+      return leave;
+    },
     reconnect,
-    get: url => loaded.get(url),
+    get: url => loaded.get(url) || (url === firstCover?.key ? firstCover.src : previews?.get(url)),
     pause() {
       paused = true;
       clearTimeout(timer);
@@ -127,11 +168,15 @@ export function createCoverQueue() {
     },
     dispose() {
       clearTimeout(timer);
+      clearTimeout(retryPreview);
+      retryPreview = null;
       active?.controller.abort();
       for (const item of visible.values()) clearTimeout(item.retry);
       visible.clear();
       for (const src of loaded.values()) URL.revokeObjectURL(src);
       loaded.clear();
+      partial.clear();
+      previews?.dispose();
     },
   };
 }

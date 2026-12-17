@@ -10,6 +10,10 @@ import { workGroups } from "./data/selectedWork";
 import useLaserFlowEnabled from "./hooks/useLaserFlowEnabled";
 import useCover, { CoverContext, currentCover } from "./hooks/useCover";
 import { createCoverQueue } from "./utils/coverQueue";
+import { createPosterStream } from "./utils/posterStream";
+import posterURL from "./assets/poster-roll.bin?url";
+import posterIndex from "./data/posterIndex.json";
+import artwork from "./data/covers.json";
 import useNearViewport from "./hooks/useNearViewport";
 import { getSectionId } from "./utils/ui";
 
@@ -29,10 +33,12 @@ function ExperienceImage({ coverId, ...props }) {
   return <RevealMedia {...props} src={src} mediaRef={ref} />;
 }
 
-export default function App() {
+export default function App({ initialCover }) {
   const [mood, setMood] = useState("immersive");
   const [selectedProject, setSelectedProject] = useState(null);
-  const [covers] = useState(createCoverQueue);
+  const [covers] = useState(() => createCoverQueue(
+    createPosterStream(posterURL, posterIndex, artwork), initialCover
+  ));
 
   useEffect(() => {
     window.addEventListener("online", covers.reconnect);

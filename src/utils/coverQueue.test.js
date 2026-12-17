@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createCoverQueue } from "./coverQueue";
+import { createPosterStream } from "./posterStream";
 
 let queue, request, revoke;
 const advance = ms => vi.advanceTimersByTimeAsync(ms);
@@ -15,7 +16,7 @@ beforeEach(() => {
   request = vi.fn().mockImplementation(async () => image());
   revoke = vi.fn();
   vi.stubGlobal("fetch", request);
-  vi.stubGlobal("URL", { createObjectURL: () => "blob:cover", revokeObjectURL: revoke });
+  vi.stubGlobal("URL", { createObjectURL: vi.fn(() => "blob:cover"), revokeObjectURL: revoke });
 });
 
 afterEach(() => {
@@ -109,4 +110,66 @@ it("releases damaged artwork instead of caching it as a valid cover", async () =
   await advance(1400);
   expect(show).toHaveBeenCalledOnce();
   expect(request).toHaveBeenCalledTimes(2);
+});
+
+it("shows previews outside the viewport, resumes the unread bytes, and upgrades the visible image", async () => {
+  const index = [
+    { id: "one", original: "abc", end: 3 }, { id: "two", original: "def", end: 6 },
+  ];
+  const covers = { one: { src: "abc.webp" }, two: { src: "def.webp" } };
+  queue = createCoverQueue(createPosterStream("cards.bin", index, covers));
+  let count = 0;
+  URL.createObjectURL = () => "blob:" + ++count;
+  vi.stubGlobal("Image", class { async decode() {} });
+  request.mockImplementationOnce(async (_, { signal }) => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array([1, 2, 3, 4]));
+      signal.addEventListener("abort", () => controller.error(signal.reason));
+    },
+  })));
+  request.mockImplementationOnce(async () =>
+    new Response(new Uint8Array([5, 6]), { status: 206, headers: { "Content-Range": "bytes 4-5/6" } }));
+  const a = vi.fn(), b = vi.fn();
+  queue.subscribe("abc.webp", a);
+  queue.subscribe("def.webp", b);
+  const leave = queue.watch("abc.webp", a);
+  await advance(500);
+  expect(a).toHaveBeenCalledWith("blob:1");
+  expect(b).not.toHaveBeenCalled();
+  leave();
+  expect(request.mock.calls[0][1].signal.aborted).toBe(false);
+  queue.pause();
+  expect(request.mock.calls[0][1].signal.aborted).toBe(true);
+  await advance(1000);
+  expect(request).toHaveBeenCalledOnce();
+  queue.watch("def.webp", b);
+  queue.resume();
+  await advance(500);
+  expect(request.mock.calls[1][1].headers.Range).toEqual("bytes=4-");
+  expect(b).toHaveBeenCalledWith("blob:2");
+  expect(b).toHaveBeenLastCalledWith("blob:3");
+  expect(queue.get("def.webp")).toBe("blob:3");
+  expect(request.mock.calls.map(([url]) => url)).toEqual(["cards.bin", "cards.bin", "def.webp"]);
+});
+
+it("retains received HD cover bytes through interrupted scrolling", async () => {
+  request.mockImplementationOnce(async (_, { signal }) => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array([1, 2]));
+      signal.addEventListener("abort", () => controller.error(signal.reason));
+    },
+  }), { headers: { "Content-Type": "image/webp" } }));
+  request.mockImplementationOnce(async () => new Response(new Uint8Array([3, 4]), {
+    status: 206, headers: { "Content-Range": "bytes 2-3/4", "Content-Type": "image/webp" },
+  }));
+  const show = vi.fn();
+  const leave = queue.watch("a", show);
+  await advance(100);
+  leave();
+  await advance(100);
+  queue.watch("a", show);
+  await advance(100);
+  expect(request.mock.calls[1][1].headers.Range).toBe("bytes=2-");
+  expect(URL.createObjectURL.mock.calls[0][0].size).toBe(4);
+  expect(show).toHaveBeenCalledOnce();
 });

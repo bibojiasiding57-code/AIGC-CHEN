@@ -3,7 +3,7 @@ import Hero from "./components/Hero";
 import { workGroups } from "./data/selectedWork";
 
 // Build-time content only. The browser can open every film even if the JS request fails.
-export default function StaticPortfolio() {
+export default function StaticPortfolio({ firstPoster }) {
   return (
     <main className="site-shell" id="top">
       <nav className="pill-nav" aria-label="主导航">
@@ -13,7 +13,7 @@ export default function StaticPortfolio() {
           ))}
         </div>
       </nav>
-      <Hero />
+      <Hero firstPoster={firstPoster} />
       <div id="works">
         {workGroups.map(({ id, title, projects }) => (
           <section key={id} className="film-index" id={`works-${id}`}>
