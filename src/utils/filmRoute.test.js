@@ -145,6 +145,18 @@ it("continues past multiple outages even after every other path has failed", asy
   expect(delivered).toBe(film.size);
 });
 
+it("uses a recovered site ahead of a slow repository without restarting the film", async () => {
+  let attempts = 0;
+  const run = testNetwork(({name}) => name === "repo" ? {tick:1234} :
+    name === "site" && ++attempts > 1 ? {tick:1145} : {status:503}, true);
+  const {requests, duration} = await run();
+  const site = requests.filter(r=>r.name==="site");
+  expect(site.length).toBeGreaterThan(1);
+  expect(site[1].start).toBeGreaterThan(site[1].delivered);
+  expect(site[1].bytes).toBeGreaterThan(0);
+  expect(duration).toBeLessThan(140000);
+});
+
 it("limits retries when every endpoint stays offline", async () => {
   const run = testNetwork((_, list) => list.length === 1
     ? {tick:26191, cut:81239} : {status:503});

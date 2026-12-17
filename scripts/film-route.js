@@ -91,12 +91,13 @@ function transfer(path, film, from, end, signal, send) {
     const remaining = choices(path);
     const live = new Set();
     const targetRate = film.rate * 1.05;
+    let siteProbeAt = Date.now() + 30000;
     const proven = new Set();
     let checkpoint = from, retries = 0, retryAt = 0;
     let next = from, done = false, leader, lastByte = Date.now();
     let sampleTime = lastByte, sampleStart = next, comparison = null;
     let ahead = null, splits = 0;
-    const rate = r => (r.pos - r.base) * 1000 / Math.max(1, Date.now() - r.began);
+    const rate = r => (r.pos - r.base - r.skipped) * 1000 / Math.max(1, Date.now() - r.began);
     const cancel = r => {
       r.abort.abort();
       r.resume?.();
@@ -133,6 +134,7 @@ function transfer(path, film, from, end, signal, send) {
     };
     const remember = (r, failed = false) => {
       if (failed || r.pos - r.base >= 32768) {
+        if (!failed && rate(r) < 120000) slowUntil = Date.now() + 90000;
         speed.set(r.name, { rate: failed ? -1 : rate(r), at: Date.now() });
       }
     };
@@ -188,6 +190,14 @@ function transfer(path, film, from, end, signal, send) {
       back.queue = null;
       back.resume?.();
       back.resume = null;
+      if (back.supplement) {
+        // Use only the bytes that are ready at this range boundary. Leave
+        // the established route in charge and skip the prefix just supplied.
+        front.skipped += next - front.pos;
+        front.pos = next;
+        drop(back, !back.received);
+        return;
+      }
       if (gain <= 0) {
         comparison = {time:Date.now(), start:next};
         return;
@@ -210,10 +220,11 @@ function transfer(path, film, from, end, signal, send) {
       remember(leader);
       if (usable) cooperate(loser);
     };
-    const launch = async (route = remaining.shift(), base = next) => {
+    const launch = async (route = remaining.shift(), base = next, supplement = 0) => {
       if (done || !route || live.size >= 2 || next > end) return;
       const [name, url] = route;
-      const r = { name, route, base, pos: base, began: Date.now(), last: Date.now(), abort: new AbortController() };
+      if (name === "site") siteProbeAt = Date.now() + 30000;
+      const r = { name, route, base, pos: base, skipped: 0, supplement, began: Date.now(), last: Date.now(), abort: new AbortController() };
       if (base > next) {
         r.queue = [];
         ahead = r;
@@ -228,7 +239,7 @@ function transfer(path, film, from, end, signal, send) {
             // On congested connections cancelling a huge response can stall
             // subsequent requests on that same HTTP/2 session. Let short
             // ranges finish cleanly and align the next path to the boundary.
-            const weak = Date.now() < slowUntil && (!progress || measured < 180000);
+            const weak = progress ? measured < 180000 : Date.now() < slowUntil;
             const budget = name !== "repo" || apiUses.length < 18;
             // A path running alone should not spend a request on every small
             // fragment. Increase the window when the same path keeps winning.
@@ -236,7 +247,8 @@ function transfer(path, film, from, end, signal, send) {
               Math.min(2048, Math.max(160 + (name === "repo" ? 160 : 80) * splits,
                 Math.floor(progress / 512))) * 1024;
             const limit = ahead && r !== ahead ? ahead.base - 1 : end;
-            r.until = weak && budget ? Math.min(limit, r.pos + block - 1) : limit;
+            r.until = supplement ? Math.min(end, base + supplement - 1)
+              : weak && budget ? Math.min(limit, r.pos + block - 1) : limit;
             reader = await requestBytes(name, url, r.pos, r.until, film, r.abort.signal);
           }
           const part = await reader.read();
@@ -308,6 +320,17 @@ function transfer(path, film, from, end, signal, send) {
       choose();
       const age = now - sampleTime;
       if (live.size === 1 && !remaining.length && now - lastByte > 3000 && age >= 1500) refill();
+      // A cancelled cover/MP4 may have blocked the first site request. On a
+      // long, slow transfer give the site another chance at unused bytes only.
+      if (live.size === 1 && !remaining.length && leader && live.has(leader) &&
+          leader.name !== "site" && now >= siteProbeAt && now - lastByte < 1600 &&
+          leader.until < end - 128 * 1024 && rate(leader) < Math.min(targetRate, 150000)) {
+        const left = leader.until - next + 1;
+        if (left > Math.max(128 * 1024, rate(leader) * 6)) {
+          const amount = Math.min(768 * 1024, Math.ceil(left * 0.62));
+          launch(["site", new URL(path, self.location.origin).href], leader.until + 1, amount);
+        }
+      }
       if (live.size > 1 || !remaining.length || age < 1500) return;
       const recentRate = 1000 * (next - sampleStart) / age;
       if (recentRate < 120000) slowUntil = now + 90000;
