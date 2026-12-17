@@ -1,10 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import covers from "./src/data/covers.json";
 import posterIndex from "./src/data/posterIndex.json";
+import filmOrigins from "./src/data/filmOrigins.json";
 import { projects } from "./src/data/portfolio.js";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -41,6 +43,19 @@ const portfolioAssets = {
       mkdirSync(dirname(output), { recursive: true });
       copyFileSync(join(publicDir, file), output);
     }
+    // Changed or new films keep normal same-origin playback until explicitly
+    // matched to a repository revision. Never splice different encodes together.
+    const verified = {};
+    for (const {src} of projects) {
+      const info = filmOrigins.files[src];
+      if (!info) continue;
+      const bytes = readFileSync(join(publicDir, src.split("?")[0]));
+      const git = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+      if (info.git === git && info.size === bytes.length) verified[src] = info;
+    }
+    const worker = readFileSync(new URL("./scripts/film-route.js", import.meta.url), "utf8");
+    writeFileSync(join(dir, "film-route.js"), worker.replace("__FILM_MANIFEST__",
+      JSON.stringify({ revision: filmOrigins.revision, files: verified })));
   },
 };
 

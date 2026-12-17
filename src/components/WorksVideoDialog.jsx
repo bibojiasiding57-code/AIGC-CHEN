@@ -70,6 +70,7 @@ export default function WorksVideoDialog({ project, onClose }) {
       },
       dispose() {
         window.removeEventListener("online", session.reload);
+        navigator.serviceWorker?.controller?.postMessage({ type: "film-close", path: project.src });
         if (sessionRef.current === session) sessionRef.current = null;
       },
     };

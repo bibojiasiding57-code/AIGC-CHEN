@@ -1,11 +1,13 @@
 // Every entry is an independent AVIF. Publish each one as its last byte arrives.
 // The fingerprint in the original URL prevents an old preview being paired with a new cover.
-export function createPosterStream(url, entries, covers) {
+export function createPosterStream(url, entries, covers, fallback) {
   const bytes = new Uint8Array(entries.at(-1).end);
   let cursor = 0;
   let received = 0;
   let failures = 0;
   let finished = false;
+  let tryRepo = false;
+  let repoUses = 0;
   const previews = new Map();
   const subscribers = new Map();
 
@@ -50,7 +52,7 @@ export function createPosterStream(url, entries, covers) {
 
   return {
     get: key => previews.get(key),
-    get pending() { return !finished && failures < 2; },
+    get pending() { return !finished; },
     get failures() { return failures; },
     watch(key, show) {
       const listeners = subscribers.get(key) || new Set();
@@ -65,14 +67,28 @@ export function createPosterStream(url, entries, covers) {
     async read(signal, heartbeat) {
       await decodeReady(signal);
       if (signal.aborted || finished) return;
-      const r = await fetch(url, {
-        signal, priority: "high",
-        headers: received ? { Range: `bytes=${received}-` } : {},
+      const useRepo = fallback && tryRepo && repoUses < 2;
+      const started = Date.now();
+      const base = received;
+      tryRepo = false;
+      if (useRepo) repoUses++;
+      const r = await fetch(useRepo ? fallback.url : url, {
+        signal, priority: "high", credentials: "omit", referrerPolicy: "no-referrer",
+        headers: useRepo ? {
+          Accept: "application/vnd.github.raw+json",
+          Range: `bytes=${received}-${bytes.length-1}`,
+        } : received ? { Range: `bytes=${received}-` } : {},
       });
-      if (r.status === 200) received = 0;
+      if (useRepo) {
+        if (r.status !== 206 || r.headers.get("etag") !== `"${fallback.git}"` ||
+            Number(r.headers.get("content-length")) !== bytes.length-received) {
+          await r.body?.cancel();
+          throw new Error("Unexpected repository preview version");
+        }
+      } else if (r.status === 200) received = 0;
       else if (r.status !== 206 ||
         r.headers.get("content-range") !== `bytes ${received}-${bytes.length - 1}/${bytes.length}`) {
-        received = 0;
+        if (r.status === 416) received = 0;
         await r.body?.cancel();
         throw new Error("Invalid poster range");
       }
@@ -89,16 +105,22 @@ export function createPosterStream(url, entries, covers) {
         }
         if (!finished && !signal.aborted) throw new Error("Incomplete poster stream");
       } finally {
+        // A cancelled MP4 can stall this HTTP/2 connection for tens of seconds.
+        // Only move the remaining bytes elsewhere when the connection was slow.
+        const elapsed = Date.now() - started;
+        if (!useRepo && !finished && elapsed > 900 && received-base < 120 * elapsed) tryRepo = true;
         if (received < bytes.length && finished) await reader?.cancel();
       }
     },
-    failed() { failures++; },
+    failed() { failures++; tryRepo = repoUses === 0; },
     reconnect() { failures = 0; },
     dispose() {
       for (const url of previews.values()) URL.revokeObjectURL(url);
       subscribers.clear();
       previews.clear();
       received = cursor = failures = 0;
+      tryRepo = false;
+      repoUses = 0;
       finished = false;
     },
   };

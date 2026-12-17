@@ -173,3 +173,26 @@ it("retains received HD cover bytes through interrupted scrolling", async () => 
   expect(URL.createObjectURL.mock.calls[0][0].size).toBe(4);
   expect(show).toHaveBeenCalledOnce();
 });
+
+it("resumes a failed bundle from the verified original repository, then retries the site if the mirror is stale", async () => {
+  const index = [{id:"one", original:"abc", end:3}];
+  const fallback = {url:"https://api.github.com/preview",git:"expected"};
+  queue = createCoverQueue(createPosterStream("set.bin", index, {one:{src:"abc.webp"}},fallback));
+  vi.stubGlobal("Image", class { async decode() {} });
+  request.mockResolvedValueOnce(new Response(new Uint8Array([1,2])))
+    .mockResolvedValueOnce(new Response(new Uint8Array([5]),{
+      status:206,headers:{"Content-Length":"1",ETag:'"wrong"'},
+    }))
+    .mockResolvedValueOnce(new Response(new Uint8Array([3]),{
+      status:206, headers:{"Content-Range":"bytes 2-2/3"},
+    }));
+  const show = vi.fn();
+  queue.subscribe("abc.webp", show);
+  await advance(800);
+  expect(show).not.toHaveBeenCalled();
+  expect(request.mock.calls[1][0]).toBe(fallback.url);
+  expect(request.mock.calls[1][1].headers.Range).toBe("bytes=2-2");
+  await advance(1200);
+  expect(request.mock.calls[2][1].headers.Range).toBe("bytes=2-");
+  expect(show).toHaveBeenCalledOnce();
+});

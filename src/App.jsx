@@ -20,6 +20,10 @@ import { getSectionId } from "./utils/ui";
 // The optional effect must not take down the portfolio if its chunk fails to load.
 const LaserFlow = lazy(() => import("./components/LaserFlow").catch(() => ({ default: () => null })));
 const experienceProject = projects.find(({ id }) => id === "test-success");
+const posterFallback = {
+  url: "https://api.github.com/repos/bibojiasiding57-code/AIGC-CHEN/contents/src/assets/poster-roll.bin?ref=69a3d6a757deb730f35fa3fca067cc01721731b1",
+  git: "afe94716de023c208140666e5cb10e979c112669",
+};
 
 const moods = [
   { id: "immersive", label: "沉浸", caption: "Deep / Cinematic" },
@@ -37,7 +41,7 @@ export default function App({ initialCover }) {
   const [mood, setMood] = useState("immersive");
   const [selectedProject, setSelectedProject] = useState(null);
   const [covers] = useState(() => createCoverQueue(
-    createPosterStream(posterURL, posterIndex, artwork), initialCover
+    createPosterStream(posterURL, posterIndex, artwork, posterFallback), initialCover
   ));
 
   useEffect(() => {
@@ -51,6 +55,19 @@ export default function App({ initialCover }) {
   function openFilm(project) {
     // Abort the image transfer synchronously, before React mounts the MP4.
     covers.pause();
+    const worker = navigator.serviceWorker?.controller;
+    if (worker && performance.getEntriesByType) {
+      // An uncached slow page download is a useful hint before the first film.
+      // Only send a boolean to this site's worker, never the timing history.
+      const last = performance.getEntriesByType("resource").filter(entry =>
+        entry.name.startsWith(location.origin + "/assets/") &&
+        entry.transferSize > 20000 && entry.encodedBodySize > 20000 && entry.duration > 0
+      ).at(-1);
+      if (last && performance.now() - last.responseEnd < 90000 &&
+          last.duration > 900 && last.encodedBodySize / last.duration < 150) {
+        worker.postMessage({ type: "film-slow-start" });
+      }
+    }
     setSelectedProject({ ...project, poster: currentCover(covers, project.id) });
   }
 

@@ -2,7 +2,10 @@
   "headers": [
     {
       "source": "/videos/:path*",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400" },
+        { "key": "Access-Control-Expose-Headers", "value": "ETag, Content-Range" }
+      ]
     },
     {
       "source": "/media/covers/:path*",

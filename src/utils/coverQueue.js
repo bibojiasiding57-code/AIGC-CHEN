@@ -15,6 +15,7 @@ export function createCoverQueue(previews, firstCover) {
       timer = setTimeout(() => download(null), delay);
       return;
     }
+    if (retryPreview && previews.failures < 2) return;
     const next = [...visible.values()].find(item =>
       !loaded.has(item.url) && !item.retry && item.failures <= 2
     );
@@ -33,7 +34,7 @@ export function createCoverQueue(previews, firstCover) {
       timeout = setTimeout(() => {
         timedOut = true;
         controller.abort();
-      }, 12000);
+      }, !item && previews.failures === 0 ? 7000 : 12000);
     };
     heartbeat();
     let pendingSrc;
@@ -97,8 +98,9 @@ export function createCoverQueue(previews, firstCover) {
         previews.failed();
         if (previews.pending) retryPreview = setTimeout(() => {
           retryPreview = null;
+          if (active?.item) active.controller.abort();
           schedule();
-        }, 900);
+        }, Math.min(60000, 300 * 3 ** Math.min(5, previews.failures - 1)));
       } else if (visible.get(item.url) === item) {
         item.failures++;
         if (item.failures <= 2) {
@@ -136,6 +138,8 @@ export function createCoverQueue(previews, firstCover) {
   }
 
   function reconnect() {
+    clearTimeout(retryPreview);
+    retryPreview = null;
     previews?.reconnect();
     for (const item of visible.values()) {
       clearTimeout(item.retry);
