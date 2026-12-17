@@ -1,145 +1,145 @@
 {
-  "revision": "6e2928990b9d7b619ef37171d2c3497f3a3ee1ab",
+  "revision": "1d7ccef4fe5c11052e2ae2657104ce179247ccb0",
   "files": {
-    "/videos/reel-07.mp4?v=native-20261217": {
+    "/videos/reel-07.mp4?v=cfr30-20261218": {
       "git": "8f7745a50546149f82d059361bb7314befd8025e",
       "size": 15022170,
       "rate": 1412656,
       "md5": "804a7a9cf75f5bd3819db1db922b1730"
     },
-    "/videos/reel-19.mp4?v=native-20261217": {
-      "git": "26fd1921d81ce60583973ca96eefbfe4d27b8108",
-      "size": 48182686,
-      "rate": 2328903,
-      "md5": "2c2335b184133c24a1bac684f3fb72ef"
+    "/videos/reel-19.mp4?v=cfr30-20261218": {
+      "git": "61bc58fe858801370041158e1eca7ecdb5cabb7a",
+      "size": 45692283,
+      "rate": 2208530,
+      "md5": "eeec4637eb947e439dec7bf3e59a8e23"
     },
-    "/videos/reel-14.mp4?v=native-20261217": {
-      "git": "736c6f1591c2c432ff6d2c37378375dd0c015f91",
-      "size": 43812483,
-      "rate": 4377824,
-      "md5": "0fd729ad9a71dd81633291efe04dfea6"
+    "/videos/reel-14.mp4?v=cfr30-20261218": {
+      "git": "5bea309a25d4f25c059a280d267ed00f8a077522",
+      "size": 44275949,
+      "rate": 4424134,
+      "md5": "7eb5e153612e5766a3c18430ed663a7f"
     },
-    "/videos/reel-06.mp4?v=native-20261217": {
+    "/videos/reel-06.mp4?v=cfr30-20261218": {
       "git": "21998a051f8dbeaed752fd325832391373fcf891",
       "size": 14786093,
       "rate": 1516212,
       "md5": "0c3fc7528366317fa2e59563dbf45805"
     },
-    "/videos/reel-02.mp4?v=native-20261217": {
-      "git": "06a98a757f0e612c0b423f0b3daa9d9a5e7cc118",
-      "size": 31971201,
-      "rate": 4470873,
-      "md5": "c3ac3a45693f0b13b1d9901a2eb88a5e"
+    "/videos/reel-02.mp4?v=cfr30-20261218": {
+      "git": "28f72885d486a22eda885dfd8607b9b3538b1b59",
+      "size": 29193311,
+      "rate": 4082411,
+      "md5": "59cc300aaee97a25e95bc1ad7f5287e8"
     },
-    "/videos/reel-11.mp4?v=native-20261217": {
-      "git": "d22c5c01c70dc6c8ff9c4e23aeae43f96ff055ac",
-      "size": 34838097,
-      "rate": 3750870,
-      "md5": "9d5c9daf85a405ee8b862aa7892d0f07"
+    "/videos/reel-11.mp4?v=cfr30-20261218": {
+      "git": "b1430b8d54d042d018e9b593cbcc3365c1dd38ef",
+      "size": 35665895,
+      "rate": 3839995,
+      "md5": "416588d88330c39cecc5772f5924b050"
     },
-    "/videos/reel-10.mp4?v=native-20261217": {
-      "git": "c3dd6b0987d5b1892468e62c007c7b111eb7ca07",
-      "size": 37631726,
-      "rate": 3215595,
-      "md5": "b703fca557eb6587d84b11cb151bd57d"
+    "/videos/reel-10.mp4?v=cfr30-20261218": {
+      "git": "603047e953a9a6b3377c762b4c317053dcc1fe35",
+      "size": 39588782,
+      "rate": 3382824,
+      "md5": "18404d8cec049da0afd58fdb997c3468"
     },
-    "/videos/reel-15.mp4?v=native-20261217": {
-      "git": "c87a755196fd1c7dbf7f9ba3919f84ba4dea5a32",
-      "size": 33672811,
-      "rate": 3554612,
-      "md5": "e5f7b0c4cdc8e7bbadd794ce7b5ed86c"
+    "/videos/reel-15.mp4?v=cfr30-20261218": {
+      "git": "29f86b6f5f55cfb56821d9ee7129df5e93cce119",
+      "size": 33691873,
+      "rate": 3556624,
+      "md5": "d4815802b89354c9cada5990ff944a1f"
     },
-    "/videos/reel-01.mp4?v=native-20261217": {
-      "git": "7418a2c88d46688eab4bc98b32b8540046674704",
-      "size": 41809857,
-      "rate": 3806782,
-      "md5": "bd6830d820c5b517ec4019cb08ccef6b"
+    "/videos/reel-01.mp4?v=cfr30-20261218": {
+      "git": "ad39fffe356680a10ecfe3a5886a696dfcb24eb0",
+      "size": 38480496,
+      "rate": 3503644,
+      "md5": "433d101006666e31e5dedf0ede5d9785"
     },
-    "/videos/reel-03.mp4?v=native-20261217": {
+    "/videos/reel-03.mp4?v=cfr30-20261218": {
       "git": "821eebb517d906fd04c42756406dad163a726cef",
       "size": 9920267,
       "rate": 1183521,
       "md5": "fcad7f99da03d5d647acb9ba4eec76dc"
     },
-    "/videos/reel-08.mp4?v=native-20261217": {
-      "git": "37dd595e2ac9674144aa8f1fe3deb8e1e88552bb",
-      "size": 23060287,
-      "rate": 3193504,
-      "md5": "93fa5eba4ffad3773fb802baf9ed51c1"
+    "/videos/reel-08.mp4?v=cfr30-20261218": {
+      "git": "138afebd2f06c6bad06adf28416eeef8b75df9c4",
+      "size": 24562236,
+      "rate": 3401502,
+      "md5": "7803606db52c9485d9d2cc77acad26be"
     },
-    "/videos/reel-12.mp4?v=native-20261217": {
-      "git": "5ed64dc2989973b87a443a76c40dad1dcee6924a",
-      "size": 29678264,
-      "rate": 3694087,
-      "md5": "57409633a09595561c8e6b889fe99ad3"
+    "/videos/reel-12.mp4?v=cfr30-20261218": {
+      "git": "f5852f1687e8633f310c8081863cfe25ae99fd8b",
+      "size": 31211218,
+      "rate": 3884896,
+      "md5": "ed2754a171996d1ac63e578e53ade36c"
     },
-    "/videos/reel-23.mp4?v=native-20261217": {
-      "git": "f262afa1dc32b0996069e520542baa78827215bb",
-      "size": 31530963,
-      "rate": 3583064,
-      "md5": "69fc8a43da8260cc47817372258c37e3"
+    "/videos/reel-23.mp4?v=cfr30-20261218": {
+      "git": "0a0e83f3f20a3f549e98d2f187c64a6b8323633d",
+      "size": 29728595,
+      "rate": 3378249,
+      "md5": "eabcedb95247344b76324b3785d447cf"
     },
-    "/videos/reel-18.mp4?v=native-20261217": {
-      "git": "8e82d5abfd81fae135c59750f7a84001fdb135ce",
-      "size": 44170260,
-      "rate": 2967635,
-      "md5": "db0b7d0037edd2f90f7f6d6e2830cd62"
+    "/videos/reel-18.mp4?v=cfr30-20261218": {
+      "git": "6ad8e0633c131773cf8c953016dda0a6c934abd8",
+      "size": 44314114,
+      "rate": 2977301,
+      "md5": "48264818077d88615087c39681039784"
     },
-    "/videos/reel-13.mp4?v=native-20261217": {
-      "git": "baacce86e2dcd21dec0657ee02fd18e38dba63b8",
-      "size": 25025357,
-      "rate": 1817514,
-      "md5": "b2413178047a7385bc1d109a9552c74c"
+    "/videos/reel-13.mp4?v=cfr30-20261218": {
+      "git": "d7329cd6b308070c5e08ae4afe8704df2ff7c41a",
+      "size": 28460385,
+      "rate": 2066990,
+      "md5": "b0b72c8dcecf5ee2e65ce9d95072b81d"
     },
-    "/videos/reel-22.mp4?v=native-20261217": {
-      "git": "c1b2f74425f4d9ead1c36ab2d8b0bd08e2377bfc",
-      "size": 33602628,
-      "rate": 2486507,
-      "md5": "0d7f979edb08a8b2db1f1a0d64708f83"
+    "/videos/reel-22.mp4?v=cfr30-20261218": {
+      "git": "0c126d080def3228e803c738b304a100b7d733ef",
+      "size": 34121600,
+      "rate": 2524909,
+      "md5": "82a5b0c9a2940f057f1e061536f88ad6"
     },
-    "/videos/reel-05.mp4?v=native-20261217": {
-      "git": "4a9945dafa8e3f1300ff04d1bd6cdea9a258d50c",
-      "size": 44436346,
-      "rate": 1472084,
-      "md5": "6616f86b94548c2a8881ee9f028b64fc"
+    "/videos/reel-05.mp4?v=cfr30-20261218": {
+      "git": "7dc2e93f641049789d2d43312c06b7551220a292",
+      "size": 49098496,
+      "rate": 1626532,
+      "md5": "c3d9126cd12e10aabdb5ca8abc2831e1"
     },
-    "/videos/test-success.mp4?v=native-20261217": {
+    "/videos/test-success.mp4?v=cfr30-20261218": {
       "git": "b120b248af145f2b7d313c662341357f54f0ad23",
       "size": 32535050,
       "rate": 1516431,
       "md5": "10af825a617af3dc04079b8e245e34d8"
     },
-    "/videos/reel-17.mp4?v=native-20261217": {
-      "git": "8c04b2d519f2bc7e5d380b03c568c2cd6b9bf0fa",
-      "size": 47117813,
-      "rate": 5111498,
-      "md5": "946146137cdf1380d057d791cb748daf"
+    "/videos/reel-17.mp4?v=cfr30-20261218": {
+      "git": "d1c10ae3ea1e7b78f0e8539f95d012755d4bdf11",
+      "size": 47010864,
+      "rate": 5099896,
+      "md5": "8c25608459605de076aa700b9059db57"
     },
-    "/videos/reel-04.mp4?v=native-20261217": {
-      "git": "e983dda5f15cc41ee9e79af79e43d8b33d7cbc6e",
-      "size": 26527645,
-      "rate": 2380226,
-      "md5": "944a927159cbd32ca644ad907f7149bb"
+    "/videos/reel-04.mp4?v=cfr30-20261218": {
+      "git": "8e93c89a77b082ff813aae49d9923e6bb5346a87",
+      "size": 24251050,
+      "rate": 2175956,
+      "md5": "85b678c4aa88e25a4b0fbe01eed13319"
     },
-    "/videos/reel-16.mp4?v=native-20261217": {
-      "git": "8e30e4d059d26a7d5d9cd8e6c47158183f1de2db",
-      "size": 34528858,
-      "rate": 2301924,
-      "md5": "35bdc9bb9d3794b8cd3e3e2bc0f2e629"
+    "/videos/reel-16.mp4?v=cfr30-20261218": {
+      "git": "7b3cfc92205106b0ff2adac66695b6fb9be2b05a",
+      "size": 26790562,
+      "rate": 1786037,
+      "md5": "f0a5e018faae7a1e4d0b0b9b3b0c99cd"
     },
-    "/videos/reel-09.mp4?v=native-20261217": {
-      "git": "ff0b10bc7270c5d0319cd81257f685856c9effc5",
-      "size": 25991489,
-      "rate": 2402171,
-      "md5": "3ae3075a1519f53951f05a0558562785"
+    "/videos/reel-09.mp4?v=cfr30-20261218": {
+      "git": "d70915c9d44c1a23871687682ad6fb0b1fde5acd",
+      "size": 23636457,
+      "rate": 2184515,
+      "md5": "1fd9eaab565dce45b8b7fcd618fe69bd"
     },
-    "/videos/reel-21.mp4?v=native-20261217": {
-      "git": "b7b37c5246c17edc6463edf06cee8073b142856b",
-      "size": 49259121,
-      "rate": 1788710,
-      "md5": "9bfb1b1a81efd4046687935a0715ec91"
+    "/videos/reel-21.mp4?v=cfr30-20261218": {
+      "git": "0b3a3f22341040ae2e3612ce6a36d0e8a67af18f",
+      "size": 44965189,
+      "rate": 1632787,
+      "md5": "e5f1a79a7c0ea473ff54bcd905c1b980"
     },
-    "/videos/reel-20.mp4?v=native-20261217": {
+    "/videos/reel-20.mp4?v=cfr30-20261218": {
       "git": "829d7b6632b8187a37155fd1aef2410f9ce26b59",
       "size": 5407780,
       "rate": 554531,

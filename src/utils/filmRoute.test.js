@@ -80,6 +80,70 @@ function testNetwork(behavior, slowPage = false) {
 
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
 
+it("replays a partial overlapping seek by content ID, with bounded space and no shared buffers", () => {
+  const self = {addEventListener() {}};
+  const {rememberSeek, seekOverlap} = runInNewContext(source.replace("__FILM_MANIFEST__", "{}") +
+    "\n({rememberSeek,seekOverlap})", {self});
+  const chunk = Uint8Array.from([10, 11, 12, 13, 14]);
+  rememberSeek("v1", 65536, chunk);
+  chunk[2] = 99;
+  expect(seekOverlap("v2", 65538, 65539)).toBeUndefined();
+  expect(seekOverlap("v1", 65535, 65540)).toBeUndefined();
+  expect(seekOverlap("v1", 65541, 65545)).toBeUndefined();
+  const part = seekOverlap("v1", 65538, 65539);
+  expect([...part]).toEqual([12,13]);
+  part[0] = 0;
+  expect([...seekOverlap("v1", 65538, 80000)]).toEqual([12,13,14]);
+  rememberSeek("v2", 1, new Uint8Array(2 * 1024 * 1024));
+  expect(seekOverlap("v1", 65538, 65539)).toBeUndefined();
+  expect(seekOverlap("v2", 3, 3)).toHaveLength(1);
+});
+
+it("sends a cached seek immediately, then fetches only the missing suffix", async () => {
+  const handlers = {};
+  const self = {
+    location:{origin:"https://film.example"},
+    addEventListener(name, fn) { handlers[name] = fn; },
+  };
+  const reads = [];
+  const fetch = async (_, {headers}) => {
+    reads.push(headers.Range);
+    const [,a,b] = headers.Range.match(/^bytes=(\d+)-(\d+)$/);
+    return new Response(original.slice(+a, +b+1), {status:206,headers:{
+      "Content-Range":"bytes "+a+"-"+b+"/"+film.size, ETag:film.md5,
+    }});
+  };
+  const {rememberSeek} = runInNewContext(source.replace("__FILM_MANIFEST__",
+    JSON.stringify({files:{[path]:film}})) + "\n({rememberSeek})", {
+    self, fetch, URL, Date, Blob, AbortController, DOMException, ReadableStream,
+    // Convert the worker VM's response options to the host web API's realm.
+    Response: class extends Response {
+      constructor(stream, init) { super(stream, {status:init.status, headers:{...init.headers}}); }
+    },
+    setTimeout, setInterval, clearInterval,
+  });
+  const read = async (start, end) => {
+    let reply, complete;
+    handlers.fetch({
+      request:{url:self.location.origin+path, method:"GET", destination:"video",
+        headers:{ get:key => key === "range" ? "bytes="+start+"-"+end : null }},
+      respondWith(response) { reply=response; }, waitUntil(work) { complete=work; },
+    });
+    expect(reply.status).toBe(206);
+    expect(reply.headers.get("Content-Range")).toBe("bytes "+start+"-"+end+"/"+film.size);
+    expect(Buffer.from(await reply.arrayBuffer()).equals(Buffer.from(original.slice(start,end+1)))).toBe(true);
+    await complete;
+  };
+  rememberSeek(film.git, 300000, original.subarray(300000,390000));
+  rememberSeek(film.git, 390000, original.subarray(390000,410000));
+  await read(302020,399999);
+  expect(reads).toEqual([]);
+  await read(335000,490999);
+  expect(reads).toEqual(["bytes=410000-490999"]);
+  await read(400000,490999);
+  expect(reads).toHaveLength(1);
+});
+
 it("bounds slow open video ranges and keeps full responses for fast or cached plays", () => {
   const handlers = {};
   const self = {

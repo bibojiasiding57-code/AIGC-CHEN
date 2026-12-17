@@ -1,5 +1,5 @@
-// Bypass cached 1920px copies without changing the permanent MP4 paths.
-export const resolveVideoSrc = (path) => `${path}?v=native-20261217`;
+// Keep the permanent paths while bypassing cached high-frame-rate encodes.
+export const resolveVideoSrc = (path) => `${path}?v=cfr30-20261218`;
 
 export const navItems = [
   { label: "精选作品", href: "#works" },

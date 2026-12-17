@@ -425,6 +425,26 @@ async function save(key, data) {
   });
 }
 
+// A scrub can cancel one response just after the next media block arrived.
+// Reuse that overlap on the next seek. Never write holes to the replay store
+// or split a working transfer just to look for a later cached block.
+const seekChunks = [];
+let seekSize = 0;
+function rememberSeek(key, start, bytes) {
+  const budget = 2 * 1024 * 1024;
+  if (!bytes.length || bytes.length > budget) return;
+  while (seekChunks.length >= 96 || seekSize + bytes.length > budget) {
+    seekSize -= seekChunks.shift().bytes.length;
+  }
+  seekChunks.push({key, start, bytes:bytes.slice()});
+  seekSize += bytes.length;
+}
+
+function seekOverlap(key, offset, end) {
+  const hit = seekChunks.find(c => c.key === key && c.start <= offset && c.start + c.bytes.length > offset);
+  return hit?.bytes.slice(offset - hit.start, end + 1 - hit.start);
+}
+
 function respond(event, path, film, start, end, ranged) {
   const abort = new AbortController();
   const run = { client: event.clientId, path, abort: () => abort.abort() };
@@ -464,10 +484,18 @@ function respond(event, path, film, start, end, ranged) {
       }
       const contiguous = offset === (prefix?.size || 0);
       savedSize = prefix?.size || 0;
+      while (offset <= end && !signal.aborted) {
+        const cached = seekOverlap(film.git, offset, end);
+        if (!cached) break;
+        if (contiguous) received.push(cached);
+        controller.enqueue(cached);
+        offset += cached.byteLength;
+      }
       if (offset <= end && !signal.aborted) {
         const position = offset, started = Date.now();
         await transfer(path, film, offset, end, signal, bytes => {
           if (contiguous) received.push(bytes);
+          else rememberSeek(film.git, offset, bytes);
           controller.enqueue(bytes);
           offset += bytes.byteLength;
           // Start persistence before closing a bounded response. Never hold up

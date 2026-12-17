@@ -98,6 +98,12 @@ describe("WorksVideoDialog", () => {
     });
     fireEvent.waiting(video);
     expect(screen.getByRole("status")).toHaveTextContent("已缓冲至 25%");
+    video.currentTime = 7;
+    fireEvent.seeking(video);
+    expect(screen.getByRole("status")).not.toHaveTextContent("%");
+    video.currentTime = 1;
+    fireEvent.seeking(video);
+    expect(screen.getByRole("status")).toHaveTextContent("已缓冲至 25%");
     Object.defineProperty(video, "buffered", {value:{length:1, start:()=>8, end:()=>10}});
     fireEvent.progress(video);
     expect(screen.getByRole("status")).not.toHaveTextContent("%");

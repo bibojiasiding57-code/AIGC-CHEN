@@ -12,7 +12,8 @@ export default function WorksVideoDialog({ project, onClose }) {
   // on bitrate. A seek to an isolated later range must not imply completion.
   const showProgress = video => {
     const ranges = video.buffered;
-    if (!ranges.length || ranges.start(0) > 0.05 || !(video.duration > 0)) return setBuffered(0);
+    if (!ranges.length || ranges.start(0) > 0.05 || !(video.duration > 0) ||
+        video.currentTime > ranges.end(0) + 0.05) return setBuffered(0);
     setBuffered(Math.min(100, Math.floor(100 * ranges.end(0) / video.duration)));
   };
 
@@ -143,6 +144,9 @@ export default function WorksVideoDialog({ project, onClose }) {
                 setStatus(current => current === "error" ? current : "waiting");
               }}
               onProgress={({currentTarget}) => {
+                if (status === "waiting") showProgress(currentTarget);
+              }}
+              onSeeking={({currentTarget}) => {
                 if (status === "waiting") showProgress(currentTarget);
               }}
               onLoadedMetadata={restorePosition}
